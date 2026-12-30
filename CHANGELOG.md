@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
+The web panel opens on your own domain without a port or a restart, and the QR code for your phone can be scanned.
+
 ### Changed
 
 - The web panel, the CLI, and the TUI for other computers now use the same port as your applications: `https://waf.example.com` instead of `https://waf.example.com:9443`. `panel open` and `panel close` work at once, without a restart. A panel that is already open on port 9443 stays there until you run `panel open` with `--listen 0.0.0.0:443`.
