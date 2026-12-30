@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Changed
+
+- Merging a release into `main` now makes the tag, checks the files, and publishes them without more steps ([how](docs/development/releasing.md#make-a-release)).
+
 ## [1.0.1] - 2026-12-30
 
 Documentation and a newer Rust. The program works the same as 1.0.0.

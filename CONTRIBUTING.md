@@ -87,7 +87,7 @@ This runs the checks of CI on your machine, with the same tests. Commit first, b
 
 Add `--packages` to also build and try the packages with Docker. The eBPF test only runs on Linux, so only CI runs it, see [ebpf/README.md](ebpf/README.md).
 
-CI on GitHub only runs for releases and hotfixes, apart from two weekly [security checks](docs/development/testing.md#all-checks-at-once): on pull requests into `main`, on `main` itself, and on version tags. For a change that your machine cannot check, such as eBPF or packages, start it by hand: `gh workflow run ci.yml --ref <branch>`.
+CI on GitHub only runs for releases and hotfixes, apart from two weekly [security checks](docs/development/testing.md#all-checks-at-once): on pull requests into `main`, on `main` itself, and on version tags that a person pushes. For a change that your machine cannot check, such as eBPF or packages, start it by hand: `gh workflow run ci.yml --ref <branch>`.
 
 Releases are described in [docs/development/releasing.md](docs/development/releasing.md).
 

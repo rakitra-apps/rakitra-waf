@@ -1,6 +1,8 @@
-# Builds the packages for a tag, signs them with cosign, and puts them in a draft GitHub
-# release. A person publishes the release after checking it, which starts publish.yml.
-# The image is on ghcr.io right away, under its version.
+# Builds the packages for a tag, signs them with cosign, and puts them in a draft GitHub release.
+# When the draft is complete, publishes it and starts publish.yml. When a job fails, it stays a
+# draft. The image is on ghcr.io right away, under its version.
+#
+# tag.yml starts it from the new tag. A tag that a person pushes starts it too.
 #
 # Keyless cosign signing records the repository and workflow name in the public Rekor log.
 name: release
@@ -8,6 +10,7 @@ name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,8 +23,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
-      - name: The tag is on main (gitflow)
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: It is a tag, and on main (gitflow)
+        run: |
+          case "$GITHUB_REF" in refs/tags/v*) ;; *) echo "::error::Start this from a tag"; exit 1 ;; esac
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
       - name: The tag matches the version and passes the release gate
         run: |
           version="${GITHUB_REF_NAME#v}"
@@ -104,3 +109,27 @@ jobs:
           rm -f files/SHA256SUMS*
           sh .github/scripts/sign.sh files files
           gh release upload --clobber "$GITHUB_REF_NAME" files/SHA256SUMS files/SHA256SUMS.sigstore.json
+
+  publish:
+    needs: sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # To start publish.yml.
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Check that the draft is complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --dir files
+          sh .github/scripts/check-release.sh files "${GITHUB_REF_NAME#v}"
+      - name: Publish it, and update the website, the image "latest", and the Helm chart
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release edit "$GITHUB_REF_NAME" --draft=false
+          # GitHub does not start a workflow for a release that another workflow published.
+          gh workflow run publish.yml --ref "$GITHUB_REF_NAME"

@@ -138,7 +138,9 @@ Every fact now has one place, and other pages link to it (December 30, 2026): ho
 
 Version [1.0.1](https://github.com/rakitra-apps/rakitra-waf/releases/tag/v1.0.1) is released (December 30, 2026). It has the new documentation and Rust 1.100.1, and the program works the same. The release workflow passed at the first attempt. The package lists on `https://waf.rakitra.app`, the image `latest`, and the Helm chart have 1.0.1, but it was not installed from there again. `cargo xtask release-check` now also finds files that still have an older version of the program or of Rust.
 
-In CI for 1.0.1, the installation test on ARM failed once, because another process on the test machine of GitHub already used port 443. It passed when it ran again. The log does not say which process it was.
+In CI for 1.0.1, the installation test on ARM failed once, because another process on the test machine of GitHub already used port 443. It passed when it ran again. The log does not say which process it was. The test now shows it when it fails.
+
+The next release needs one decision only: merging its pull request into `main` (December 30, 2026). Workflows then make the tag, check that every file is there, publish the release, and open the pull request back into `develop`. The two scripts were tried on a computer with a stand-in for GitHub. The workflows themselves can only run at the next release.
 
 ## Next
 
