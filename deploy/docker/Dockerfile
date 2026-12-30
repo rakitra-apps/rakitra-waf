@@ -18,7 +18,7 @@ RUN pnpm build
 RUN pnpm sbom --sbom-format cyclonedx --sbom-type application --out /src/sbom-web.cdx.json
 
 # Licenses of everything that is part of the program, for the packages and the image.
-FROM rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94 AS license-tools
+FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS license-tools
 RUN cargo install --locked --features cli cargo-about@0.9.3
 
 FROM license-tools AS licenses
@@ -27,13 +27,13 @@ COPY . .
 COPY --from=web /src/web/dist web/dist
 RUN sh deploy/package/licenses.sh /THIRD-PARTY-LICENSES.txt
 
-FROM rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94 AS skeleton
+FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS skeleton
 WORKDIR /src
 COPY . .
 RUN sh deploy/docker/skeleton.sh /skeleton
 
 # Bookworm, so that the program runs on glibc 2.36 and newer (Debian 12, Ubuntu 24.04).
-FROM rust:1.100.0-bookworm@sha256:75d26c23c24cc6ea1cdabf0714a6bff8fd7bf3248716043fd7ae86dac7f41b94 AS glibc-dependencies
+FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS glibc-dependencies
 # cmake builds zlib-ng for Pingora, perl builds OpenSSL.
 RUN apt-get update && apt-get install --yes --no-install-recommends cmake perl
 RUN cargo install --locked cargo-deb@3.8.0 cargo-generate-rpm@0.21.1
@@ -65,7 +65,7 @@ FROM scratch AS packages
 COPY --from=package /dist/ /
 
 # Static (musl) program for almost any Linux, packed as an offline package.
-FROM rust:1.100.0-alpine@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33 AS musl-dependencies
+FROM rust:1.100.1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS musl-dependencies
 RUN apk add --no-cache build-base cmake perl linux-headers
 RUN cargo install --locked cargo-cyclonedx@0.5.10
 WORKDIR /src
