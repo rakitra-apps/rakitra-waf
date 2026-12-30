@@ -93,7 +93,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 utoipa = "6"
 wasmtime = { version = "52", default-features = false, features = ["cranelift", "runtime", "std", "wat"] }
 # Reads what the TUI draws, in tests.
-vt100 = "0.16"
+vt100 = "0.18"
 
 [workspace.lints.rust]
 unsafe_code = "deny"
