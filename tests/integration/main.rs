@@ -71,7 +71,10 @@ fn blocks_traversal_with_a_reportable_id() {
     ] {
         let response = waf.get("shop.test", target, "");
         assert!(response.starts_with("HTTP/1.1 403"), "{response}");
-        assert!(response.contains("ID: <code>RKT-"), "{response}");
+        assert!(
+            response.contains("Block ID</dt><dd><code>RKT-"),
+            "{response}"
+        );
         assert!(
             !response.contains("traversal"),
             "rule details leaked: {response}"

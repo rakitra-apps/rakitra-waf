@@ -4,19 +4,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Changed
+
+- The web panel, the CLI, and the TUI for other computers now use the same port as your applications: `https://waf.example.com` instead of `https://waf.example.com:9443`. `panel open` and `panel close` work at once, without a restart. A panel that is already open on port 9443 stays there until you run `panel open` with `--listen 0.0.0.0:443`.
+- Someone whose address is not in `--allow` now sees a page with that address, instead of nothing.
+
+### Fixed
+
+- `rakitra-waf init` shows a QR code that can be scanned. In some terminals it was cut into pieces.
+
+## [1.0.2] - 2026-12-30
+
+A website with the documentation, and a better page for visitors who were blocked.
+
 ### Added
 
 - [waf.rakitra.app](https://waf.rakitra.app) is now a full website: a landing page, and the [documentation](https://waf.rakitra.app/docs/) with search, a menu, and a dark mode.
 
 ### Changed
 
-- The web panel, the CLI, and the TUI for other computers now use the same port as your applications: `https://waf.example.com` instead of `https://waf.example.com:9443`. `panel open` and `panel close` work at once, without a restart. A panel that is already open on port 9443 stays there until you run `panel open` with `--listen 0.0.0.0:443`.
-- Someone whose address is not in `--allow` now sees a page with that address, instead of nothing.
+- The [block page](docs/configuration/apps.md#block-page) has a new design for phones, tablets, and computers. It shows the time and the website next to the block ID, says what a visitor can do, and has buttons to copy the ID, contact you, and go back. Your own title, message, contact, logo, and HTML work as before.
 - Merging a release into `main` now makes the tag, checks the files, and publishes them without more steps ([how](docs/development/releasing.md#make-a-release)).
-
-### Fixed
-
-- `rakitra-waf init` shows a QR code that can be scanned. In some terminals it was cut into pieces.
 
 ## [1.0.1] - 2026-12-30
 

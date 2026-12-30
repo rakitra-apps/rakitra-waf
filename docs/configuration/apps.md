@@ -354,8 +354,8 @@ What a visitor sees when a request is refused. The ID is always shown.
 |---|---|---|
 | `block_page.status` | `403` | 400, 403, 404, 406, 410, or 429. Requests over a limit keep their own status |
 | `block_page.title` | `Access denied` | Up to 100 characters |
-| `block_page.message` | a standard sentence | Up to 1,000 characters |
-| `block_page.contact` | absent | Email address, phone number, or web address, up to 200 characters |
+| `block_page.message` | a standard text with tips | Up to 1,000 characters. Your own message also replaces the tips |
+| `block_page.contact` | absent | Email address, phone number, or web address, up to 200 characters. An email address or web address also becomes a button |
 | `block_page.logo` | absent | PNG, JPEG, WebP, or SVG on the server, up to 32 KB |
 | `block_page.html` | absent | Your own page, up to 32 KB |
 | `block_page.json` | absent | Answer for clients that ask for JSON, up to 4 KB |
