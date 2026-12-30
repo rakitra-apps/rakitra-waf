@@ -75,7 +75,7 @@ Permission: `config:read`. The answer is `null` when the panel is closed for oth
 
 ## Open or close the panel for other computers
 
-Works after a restart of the service. The same task in the [CLI](../tutorial/cli/getting-started.md#panel-open).
+Works at once at the address of the proxy, and after a restart with another `listen`. The same task in the [CLI](../tutorial/cli/getting-started.md#panel-open).
 
 ```
 POST /api/v1/remote-access
@@ -85,14 +85,14 @@ Permission: `config:write`.
 
 ```sh
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"enabled": true, "listen": "0.0.0.0:9443", "names": ["waf.example.com"], "allow": ["203.0.113.7"], "acme": true, "consent": {"email": "", "accept_terms": true}, "dry_run": true}' \
+  -d '{"enabled": true, "listen": "", "names": ["waf.example.com"], "allow": ["203.0.113.7"], "acme": true, "consent": {"email": "", "accept_terms": true}, "dry_run": true}' \
   "$WAF/api/v1/remote-access"
 ```
 
 | Field | Type | Meaning |
 |---|---|---|
 | `enabled` | true or false | `false` closes it, and the other settings do not matter. Required. |
-| `listen` | text | IP address and port. Required. |
+| `listen` | text | IP address and port. Required. When it is empty, the first of `proxy.listen_tls`, or `0.0.0.0:9443` when there is none or a name is an IP address. |
 | `names` | list | Domains or IP addresses that people use. Required. |
 | `allow` | list | Who may connect. Everyone when it is empty. |
 | `acme` | true or false | Get a certificate from Let's Encrypt. |

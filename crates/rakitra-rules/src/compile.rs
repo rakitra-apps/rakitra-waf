@@ -35,6 +35,8 @@ pub struct Snapshot {
     pub acme: Option<AcmeConfig>,
     /// Domains of the panel that need a certificate from `acme`.
     pub panel_names: Vec<String>,
+    /// Absent unless the panel is reached through the proxy.
+    panel: Option<Panel>,
     pub masker: Masker,
     pub access_log: bool,
     pub https_port: u16,
@@ -43,6 +45,21 @@ pub struct Snapshot {
     /// The file with the address of the shared rate limits.
     pub shared_redis: Option<std::path::PathBuf>,
     by_domain: HashMap<String, usize>,
+}
+
+/// The panel, when the proxy passes its requests on.
+pub struct Panel {
+    names: Vec<String>,
+    allow: Vec<IpNet>,
+    /// Where the control plane waits for them.
+    pub socket: std::path::PathBuf,
+}
+
+impl Panel {
+    /// Whether an address may connect.
+    pub fn admits(&self, ip: IpAddr) -> bool {
+        self.allow.is_empty() || self.allow.iter().any(|network| network.contains(&ip))
+    }
 }
 
 /// An exception and the application it is for.
@@ -112,6 +129,11 @@ impl Snapshot {
                 .filter(|remote| remote.acme)
                 .map(|remote| remote.names.clone())
                 .unwrap_or_default(),
+            panel: config.shared_panel().map(|remote| Panel {
+                names: remote.names.clone(),
+                allow: remote.allow.clone(),
+                socket: config.admin.panel_socket(),
+            }),
             masker: Masker::new(&config.logging.mask),
             access_log: config.logging.access,
             https_port: config.proxy.https_port,
@@ -121,6 +143,13 @@ impl Snapshot {
                 .map(|shared| shared.redis_file.clone()),
             by_domain,
         })
+    }
+
+    /// The panel, when this host name without port is one of its names.
+    pub fn panel(&self, host: &str) -> Option<&Panel> {
+        let known = |name: &String| name.eq_ignore_ascii_case(host);
+        let panel = self.panel.as_ref();
+        panel.filter(|panel| panel.names.iter().any(known))
     }
 
     /// Index into [`Self::apps`] for a host name without port.

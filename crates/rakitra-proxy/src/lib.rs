@@ -23,7 +23,7 @@ use std::net::{SocketAddr, TcpListener};
 
 pub use acme::panel_certificate;
 pub use block_page::{Logo, preview_block_page};
-pub use gateway::{AppStatus, CertificateStatus, Gateway};
+pub use gateway::{AppStatus, CertificateStatus, Gateway, PANEL_CLIENT_HEADER};
 pub use geo::{GeoDatabase, Origin, check_database};
 pub use observer::{Finished, Observation, Observer, Visitor};
 use pingora::prelude::{Result, Server, background_service, http_proxy_service};

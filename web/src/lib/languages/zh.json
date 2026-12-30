@@ -2142,7 +2142,7 @@
     "Can sign in": "可以登录",
     "Has to choose a new password": "需要选择新密码",
     "Turned off": "已停用",
-    "0.0.0.0 means every address of this server. Open the port in your firewall.": "0.0.0.0 表示此服务器的所有地址。请在防火墙中开放该端口。",
+    "Leave it empty to use the HTTPS address of the proxy. Then no other port has to be open.": "留空则使用代理的 HTTPS 地址，这样就无需开放其他端口。",
     "Allow other computers": "允许其他计算机",
     "Always encrypted, and always with a password and a code.": "始终加密，并且始终需要密码和验证码。",
     "Anyone may open the sign-in page": "任何人都可以打开登录页面",

@@ -332,9 +332,19 @@ fn explains_broken_remote_access() {
             "certificate and key",
         ),
         ("listen: '0.0.0.0:80', names: [a.test]", "used twice"),
+        (
+            "listen: '0.0.0.0:443', names: [203.0.113.5]",
+            "must be a domain",
+        ),
+        (
+            "listen: '0.0.0.0:443', names: [SHOP.test]",
+            "of application \"shop\"",
+        ),
     ] {
         let yaml = format!(
-            "version: 1\nproxy: {{listen: ['0.0.0.0:80']}}\nadmin: {{remote: {{{remote}}}}}\napps: []"
+            "version: 1\nproxy: {{listen: ['0.0.0.0:80'], listen_tls: ['0.0.0.0:443']}}\nadmin: \
+             {{remote: {{{remote}}}}}\napps: [{{name: shop, domains: [shop.test], upstreams: \
+             ['127.0.0.1:1']}}]"
         );
         let error = Config::parse(&yaml).unwrap_err().to_string();
         assert!(error.contains(expected), "{remote}: {error}");

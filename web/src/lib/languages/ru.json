@@ -2342,7 +2342,7 @@
     "Can sign in": "Может входить",
     "Has to choose a new password": "Должен выбрать новый пароль",
     "Turned off": "Отключён",
-    "0.0.0.0 means every address of this server. Open the port in your firewall.": "0.0.0.0 означает все адреса этого сервера. Откройте порт в брандмауэре.",
+    "Leave it empty to use the HTTPS address of the proxy. Then no other port has to be open.": "Оставьте пустым, чтобы использовать адрес HTTPS прокси. Тогда другой порт открывать не нужно.",
     "Allow other computers": "Разрешить другим компьютерам",
     "Always encrypted, and always with a password and a code.": "Всегда с шифрованием и всегда с паролем и кодом.",
     "Anyone may open the sign-in page": "Любой может открыть страницу входа",

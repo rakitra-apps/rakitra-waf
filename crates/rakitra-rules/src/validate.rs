@@ -287,12 +287,17 @@ fn general(config: &Config, problems: &mut Vec<String>) {
     let mut addresses = HashSet::new();
     let panel = config.admin.web_ui.then_some(&config.admin.listen);
     let remote = config.admin.remote.as_ref();
+    let shared = config.shared_panel();
     for address in proxy
         .listen
         .iter()
         .chain(&proxy.listen_tls)
         .chain(panel)
-        .chain(remote.map(|remote| &remote.listen))
+        .chain(
+            remote
+                .filter(|_| shared.is_none())
+                .map(|remote| &remote.listen),
+        )
         .chain(config.metrics.as_ref().map(|metrics| &metrics.listen))
     {
         if !addresses.insert(address) {
@@ -325,6 +330,9 @@ fn general(config: &Config, problems: &mut Vec<String>) {
         if remote.acme {
             remote_acme(remote, config, problems);
         }
+        if shared.is_some() {
+            shared_names(remote, config, problems);
+        }
     }
     config.integrations().problems(problems);
     config.advisor.problems(problems);
@@ -338,6 +346,28 @@ fn general(config: &Config, problems: &mut Vec<String>) {
         }
         if !acme.directory.starts_with("https://") {
             problems.push("acme.directory must start with https://".into());
+        }
+    }
+}
+
+/// The proxy tells the panel and the applications apart by the name alone.
+fn shared_names(remote: &RemoteConfig, config: &Config, problems: &mut Vec<String>) {
+    for name in &remote.names {
+        if name.parse::<IpAddr>().is_ok() {
+            problems.push(format!(
+                "admin.remote.names: \"{name}\" must be a domain, because admin.remote.listen is \
+                 also in proxy.listen_tls. For an IP, use another port"
+            ));
+        }
+        let taken = |app: &&AppConfig| {
+            let mut domains = app.domains.iter();
+            domains.any(|domain| domain.eq_ignore_ascii_case(name))
+        };
+        if let Some(app) = config.apps.iter().find(taken) {
+            problems.push(format!(
+                "admin.remote.names: \"{name}\" is a domain of application \"{}\" already",
+                app.name
+            ));
         }
     }
 }

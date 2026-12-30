@@ -80,14 +80,15 @@ The panel only accepts connections from inside the container. To open it from yo
    ```yaml
    admin:
      remote:
-       listen: 0.0.0.0:9443
+       listen: 0.0.0.0:8443
        names: [waf.example.com]
        allow: [203.0.113.0/24]
    ```
 
-2. Add the port in `compose.yaml`: `ports: ["80:8080", "443:8443", "9443:9443"]`
-3. Run `docker compose up --detach` again.
-4. Open `https://waf.example.com:9443`. The browser warns about the certificate unless you use Let's Encrypt with [`acme: true`](../configuration/server.md#remote-access) or your own.
+   `listen` is the same address as in `proxy.listen_tls`, so no other port is needed.
+
+2. Run `docker compose exec rakitra-waf rakitra-waf reload`.
+3. Open `https://waf.example.com`. The browser warns about the certificate unless you use Let's Encrypt with [`acme: true`](../configuration/server.md#remote-access) or your own.
 
 Docker can hide the address of the visitor. Test from a computer that is not in `allow` that it cannot connect.
 

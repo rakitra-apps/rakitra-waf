@@ -143,7 +143,7 @@ test('the panel is opened on a domain after agreeing to the terms', async () => 
   expect(await screen.findByText(/Version 4 is active/)).toBeTruthy();
   expect(bodies(sent, '/remote-access').filter(Boolean).at(-1)).toEqual({
     enabled: true,
-    listen: '0.0.0.0:9443',
+    listen: '',
     names: ['waf.shop.test'],
     allow: ['203.0.113.7', '203.0.113.0/24'],
     acme: true,

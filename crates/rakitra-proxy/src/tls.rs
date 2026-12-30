@@ -152,6 +152,16 @@ impl TlsAccept for Gateway {
     /// Without a certificate the handshake fails, so names that are not configured learn nothing.
     async fn certificate_callback(&self, ssl: &mut TlsRef) {
         let state = self.state();
+        let name = ssl.servername(NameType::HOST_NAME);
+        if name.is_some_and(|name| state.snapshot.panel(name).is_some()) {
+            if let Some(certificate) = self.panel_certificate()
+                && let Err(error) = certificate.apply(ssl)
+            {
+                tracing::error!(target: "rakitra_waf::tls", %error,
+                    "certificate of the panel cannot be used");
+            }
+            return;
+        }
         let Some(app) = ssl
             .servername(NameType::HOST_NAME)
             .and_then(|name| state.snapshot.find(name))

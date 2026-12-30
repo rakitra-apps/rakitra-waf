@@ -5,6 +5,7 @@ use std::net::SocketAddr;
 use std::process::{Command, Output};
 
 use openssl::ssl::SslVersion;
+use rakitra_rules::{Config, RemoteConfig, edit_remote};
 
 use crate::accounts::{PASSWORD, enroll};
 use crate::certificates::{Authority, Client};
@@ -284,4 +285,141 @@ fn one_command_opens_and_closes_the_panel() {
     assert!(waf.cli(&["panel", "close", "--yes"]).status.success());
     let status = String::from_utf8(waf.cli(&["panel", "status"]).stdout).unwrap();
     assert!(status.starts_with("Closed"), "{status}");
+}
+
+/// The answer to a request for the panel at the address of the proxy.
+fn ask_proxy(
+    waf: &Waf,
+    authority: &Authority,
+    options: Client,
+    server: &str,
+    host: &str,
+) -> String {
+    let stream = match authority.connect(waf.tls, server, options) {
+        Ok(stream) => stream,
+        Err(error) => return error,
+    };
+    let request = format!(
+        "GET /api/v1/health HTTP/1.1\r\nHost: {host}\r\nX-Rakitra-Waf-Client: 203.0.113.9\r\n\
+         Connection: close\r\n\r\n"
+    );
+    exchange(stream, request.as_bytes())
+}
+
+#[test]
+fn the_panel_shares_the_address_of_the_proxy() {
+    let authority = Authority::new();
+    let waf = Waf::launch(|setup| {
+        let (shop, shop_key) = authority.issue(&setup.directory, "shop", &["shop.test"]);
+        format!(
+            "apps: [{{name: shop, domains: [shop.test], upstreams: ['{}'], mode: block, \
+             tls: {{certificate: '{}', key: '{}'}}}}]\n{TRAVERSAL_RULE}",
+            setup.upstream,
+            shop.display(),
+            shop_key.display()
+        )
+    });
+    let ask =
+        |server: &str, host: &str| ask_proxy(&waf, &authority, Client::default(), server, host);
+    let host = format!("localhost:{}", waf.tls.port());
+    assert!(!ask("localhost", &host).starts_with("HTTP"));
+
+    // Without an address, and without a restart. The server makes a certificate first.
+    let open = |allow: &str| {
+        let arguments = ["panel", "open", "localhost", "--own-certificate", "--yes"];
+        let more = ["--accept-loosening", "--allow", allow];
+        let done = waf.cli(&[&arguments[..], &more[..]].concat());
+        assert!(done.status.success(), "{done:?}");
+        let said = String::from_utf8_lossy(&done.stdout).into_owned()
+            + &String::from_utf8_lossy(&done.stderr);
+        assert!(!said.contains("restart"), "{said}");
+    };
+    open("127.0.0.1");
+    assert!(eventually(
+        || waf.ask(&["panel", "status"])["error"].is_null()
+    ));
+    let status = waf.ask(&["panel", "status"]);
+    assert_eq!(status["listen"], waf.tls.to_string(), "{status}");
+    assert_eq!(status["urls"][0], format!("https://{host}"));
+    assert_eq!(status["own_certificate"], true);
+    let trusted = || {
+        let status = waf.ask(&["panel", "status"]);
+        format!(
+            "RAKITRA_WAF_FINGERPRINT={}",
+            status["fingerprint"].as_str().unwrap()
+        )
+    };
+    let trust = trusted();
+    let visitor = Visitor {
+        waf: &waf,
+        url: format!("https://{host}"),
+    };
+    assert!(
+        eventually(|| visitor.run(&[&trust], &["status"]).status.success()),
+        "{:?}\n{}",
+        visitor.run(&[&trust], &["status"]),
+        waf.logs()
+    );
+
+    // A certificate of a known authority, which the server picks up.
+    let (chain, key) = authority.issue(&waf.path(""), "panel", &["localhost"]);
+    let yaml = std::fs::read_to_string(waf.config()).unwrap();
+    let remote = Config::parse(&yaml).unwrap().admin.remote.unwrap();
+    let new = edit_remote(
+        &yaml,
+        Some(&RemoteConfig {
+            certificate: Some(chain),
+            key: Some(key),
+            ..remote
+        }),
+    );
+    std::fs::write(waf.config(), new.unwrap()).unwrap();
+    assert!(waf.cli(&["reload"]).status.success());
+    let works = || ask("localhost", &host).starts_with("HTTP/1.1 200");
+    assert!(
+        eventually(works),
+        "{}\n{}",
+        ask("localhost", &host),
+        waf.logs()
+    );
+
+    // A connection for one name is no use for another, and the application stays as it was.
+    assert!(ask("localhost", "shop.test").starts_with("HTTP/1.1 421"));
+    assert!(ask("shop.test", &host).starts_with("HTTP/1.1 421"));
+    assert!(!ask("shop.test", "shop.test").starts_with("HTTP/1.1 421"));
+    // Without TLS there is only the way to the same page with it.
+    let plain = std::net::TcpStream::connect(waf.proxy).unwrap();
+    let request = b"GET /login HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    let answer = exchange(plain, request);
+    assert!(answer.starts_with("HTTP/1.1 307"), "{answer}");
+    assert!(
+        answer.contains(&format!("https://{host}/login")),
+        "{answer}"
+    );
+
+    // The audit log has the address of the visitor, not one that the visitor made up.
+    let token = waf.ask(&[
+        "token",
+        "add",
+        "ci",
+        "--scope",
+        "apps:read",
+        "--expires",
+        "30d",
+    ]);
+    let token = format!("RAKITRA_WAF_TOKEN={}", token["token"].as_str().unwrap());
+    let trust = trusted();
+    let mode = ["app", "mode", "shop", "detect", "--yes"];
+    visitor.refused(&[&trust, &token], &mode, "lacks the");
+    assert_eq!(waf.ask(&["audit"])[0]["address"], "127.0.0.1");
+
+    // Others are told which address was not let in, at once.
+    open("203.0.113.0/24");
+    let refused = || {
+        let answer = ask("localhost", &host);
+        answer.starts_with("HTTP/1.1 403") && answer.contains("Your address 127.0.0.1")
+    };
+    assert!(eventually(refused), "{}", ask("localhost", &host));
+    assert!(waf.cli(&["panel", "close", "--yes"]).status.success());
+    assert!(!ask("localhost", &host).starts_with("HTTP"));
 }

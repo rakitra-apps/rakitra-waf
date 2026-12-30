@@ -10,7 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ### Changed
 
+- The web panel, the CLI, and the TUI for other computers now use the same port as your applications: `https://waf.example.com` instead of `https://waf.example.com:9443`. `panel open` and `panel close` work at once, without a restart. A panel that is already open on port 9443 stays there until you run `panel open` with `--listen 0.0.0.0:443`.
+- Someone whose address is not in `--allow` now sees a page with that address, instead of nothing.
 - Merging a release into `main` now makes the tag, checks the files, and publishes them without more steps ([how](docs/development/releasing.md#make-a-release)).
+
+### Fixed
+
+- `rakitra-waf init` shows a QR code that can be scanned. In some terminals it was cut into pieces.
 
 ## [1.0.1] - 2026-12-30
 

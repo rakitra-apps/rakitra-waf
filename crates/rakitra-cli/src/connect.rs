@@ -19,7 +19,7 @@ pub struct Place {
     /// Unix socket on this server [env: RAKITRA_WAF_SOCKET] [default: /run/rakitra-waf/admin.sock]
     #[arg(long, conflicts_with = "server")]
     socket: Option<PathBuf>,
-    /// A server on another computer, e.g. https://waf.example.com:9443 [env: RAKITRA_WAF_SERVER].
+    /// A server on another computer, e.g. https://waf.example.com [env: RAKITRA_WAF_SERVER].
     /// Sign in first with `login`, or set RAKITRA_WAF_TOKEN
     #[arg(long, value_name = "URL")]
     server: Option<String>,
@@ -30,7 +30,7 @@ pub struct Place {
 
 #[derive(Debug, Args)]
 pub struct LoginArgs {
-    /// Server address, e.g. https://waf.example.com:9443
+    /// Server address, e.g. https://waf.example.com
     server: String,
     /// SHA-256 fingerprint of its certificate, from `rakitra-waf doctor` on the server
     #[arg(long, value_name = "SHA256")]

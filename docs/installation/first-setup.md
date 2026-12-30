@@ -44,12 +44,11 @@ Choose one of two ways.
 ### On your own domain
 
 1. Make a DNS record, such as `waf.example.com`, that points to the server. Let visitors use other domains for your applications.
-2. Open port 9443 in the firewall of the server. Port 80 has to be open to the internet too, because Let's Encrypt checks the domain there.
-3. Open the panel. Replace `203.0.113.7` with your own IP address, or the network of your office or VPN:
+2. Ports 80 and 443 have to be open in the firewall of the server. Let's Encrypt checks the domain on port 80. The panel needs no port of its own: Rakitra WAF recognizes it by its domain.
+3. Open the panel. Replace `203.0.113.7` with the IP address that you visit from, or the network of your office or VPN. It is not the address of the server:
 
    ```sh
    sudo rakitra-waf panel open waf.example.com --accept-terms --allow 203.0.113.7
-   sudo systemctl restart rakitra-waf
    ```
 
    `--accept-terms` means that you accept the [terms of Let's Encrypt](https://letsencrypt.org/repository/). It is needed once per server. You see the lines that change in the configuration file, and have to agree that the panel becomes reachable.
@@ -60,10 +59,14 @@ Choose one of two ways.
    sudo rakitra-waf panel status
    ```
 
-5. Open `https://waf.example.com:9443`, and sign in with your email address, your password, and a code from the app.
+5. Open `https://waf.example.com`, and sign in with your email address, your password, and a code from the app.
 
 > [!NOTE]
-> With a CDN such as Cloudflare, set the record to "DNS only". Its proxy does not pass port 9443 on, and `--allow` would see the addresses of the CDN.
+> With a CDN such as Cloudflare, set the record to "DNS only". Otherwise `--allow` would see the addresses of the CDN.
+
+If the page says `Your address ... may not open this panel`, you visit from another address than you allowed. Run the command again with the address on that page.
+
+A VPN that ends on this same server is a special case. Your computer may reach the public address of the server outside the VPN, so the panel sees your ordinary address. To come in through the VPN, let the domain lead to the address that the server has inside the VPN, for example with a line in the `hosts` file of your computer.
 
 [All options](../tutorial/cli/getting-started.md#panel-open), for example for your own certificate, are in the CLI tutorial.
 
