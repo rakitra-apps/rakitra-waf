@@ -21,7 +21,7 @@ See why a request was flagged, try a change on recorded traffic first, and undo 
 [![Rust 1.100](https://img.shields.io/badge/rust-1.100-b7410e?logo=rust&logoColor=white)](rust-toolchain.toml)
 [![Linux: amd64 and arm64](https://img.shields.io/badge/linux-amd64%20%7C%20arm64-555?logo=linux&logoColor=white)](#quick-start)
 
-[Quick start](#quick-start) · [Features](#features) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Contributing](#contributing)
+[Quick start](#quick-start) · [Features](#features) · [Documentation](https://waf.rakitra.app/docs/) · [Changelog](CHANGELOG.md) · [Contributing](#contributing)
 
 </div>
 
@@ -152,7 +152,7 @@ These are our own measurements, in block mode with the [example configuration](e
 
 ## Documentation
 
-The [documentation](docs/README.md) is in this repository, and you can read it on GitHub.
+Read the documentation at [waf.rakitra.app/docs](https://waf.rakitra.app/docs/), with search. The same pages are in [this repository](docs/README.md).
 
 | I want to | Read |
 |---|---|

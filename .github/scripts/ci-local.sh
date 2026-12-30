@@ -41,6 +41,10 @@ web() {
     )
 }
 
+website() {
+    (cd website && pnpm install --frozen-lockfile && pnpm check && pnpm build)
+}
+
 packages() {
     docker build -f deploy/docker/Dockerfile --target packages --output dist . &&
         docker build -f deploy/docker/Dockerfile -t rakitra-waf . &&
@@ -70,6 +74,7 @@ check gitflow commits
 check format cargo fmt --all --check
 check dependencies cargo deny check &
 check web web &
+check website website &
 check clippy cargo clippy --workspace --all-targets --locked -- -D warnings
 wait
 # Alone: some tests are about time, and fail on a busy computer.

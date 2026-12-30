@@ -37,6 +37,18 @@ updates:
       web:
         update-types: [minor, patch]
 
+  # Nimbus is before version 1.0, so look at the website before merging a new minor version.
+  - package-ecosystem: npm
+    directory: /website
+    target-branch: develop
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 5
+    commit-message: { prefix: build, include: scope }
+    groups:
+      website:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop

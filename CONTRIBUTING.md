@@ -107,7 +107,7 @@ Releases are described in [docs/development/releasing.md](docs/development/relea
 Git hooks can be skipped, so the rules are also enforced on GitHub. Set this up once under **Settings › Branches** (or **Rules**) for both `main` and `develop`:
 
 - Require a pull request with at least one approval.
-- For `main` only, require the status checks of the CI workflow: `gitflow`, `lint`, `test`, `ebpf`, `web`, `dependencies`, `packages`, `static`, `install`, and `release-check` (matrix jobs appear once per system). Do not require them for `develop`: CI does not run there, so its pull requests could never be merged.
+- For `main` only, require the status checks of the CI workflow: `gitflow`, `lint`, `test`, `ebpf`, `web`, `website`, `dependencies`, `packages`, `static`, `install`, and `release-check` (matrix jobs appear once per system). Do not require them for `develop`: CI does not run there, so its pull requests could never be merged.
 - Block force pushes and deletions.
 
 Under **Settings › General**, allow merge commits only, and set `main` as the default branch. GitHub shows it to visitors, reads the settings of Dependabot and the issue forms from it, and runs the weekly checks on it, so a change to those files works after it reaches `main`. Dependabot opens security updates against `main` too: change their target to `develop`.

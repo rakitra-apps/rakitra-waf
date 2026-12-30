@@ -37,7 +37,7 @@ In the settings of the GitHub repository, add two Actions secrets: `RAKITRA_WAF_
 
 ## Set up the website once
 
-`https://waf.rakitra.app` is GitHub Pages of this repository, and has the install script and the package repositories. The workflow `publish` makes it.
+`https://waf.rakitra.app` is GitHub Pages of this repository. It has the [landing page and the documentation](website.md), the install script, and the package repositories. The workflow `publish` makes it.
 
 1. In the settings of the repository, under Pages, choose "GitHub Actions" as the source, and enter `waf.rakitra.app` as the custom domain. Do this before the DNS record, so that nobody else on GitHub can take the domain.
 2. Under Environments, open `github-pages` and add a deployment rule for tags with the name `v*`. The workflow runs from the tag of a release, and GitHub only allows the default branch at first.
@@ -149,4 +149,4 @@ cosign verify ghcr.io/rakitra-apps/rakitra-waf:VERSION \
 
 ---
 
-Previous: [Web panel](web-panel.md) · Next: [Troubleshooting](../troubleshooting.md)
+Previous: [Website](website.md) · Next: [Troubleshooting](../troubleshooting.md)

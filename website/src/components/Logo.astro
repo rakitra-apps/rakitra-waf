@@ -1,0 +1,27 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+import dark from "../../../web/public/logo-dark.svg?url&no-inline";
+import light from "../../../web/public/logo-light.svg?url&no-inline";
+
+interface Props {
+  /** Shows that this is the documentation, and links to its first page. */
+  docs?: boolean;
+  class?: string;
+}
+
+const { docs = true, class: className } = Astro.props;
+---
+
+<a
+  href={docs ? "/docs/" : "/"}
+  aria-label={docs ? "Rakitra WAF documentation" : "Rakitra WAF, home"}
+  class:list={["flex shrink-0 items-center gap-2 no-underline", className]}
+>
+  <img src={light} alt="" width="130" height="28" class="h-7 w-auto dark:hidden" />
+  <img src={dark} alt="" width="130" height="28" class="hidden h-7 w-auto dark:block" />
+  {docs && (
+    <span class="rounded-md border border-border-strong px-1.5 py-0.5 text-[11px] leading-none font-semibold tracking-[0.08em] text-foreground/70 uppercase">
+      Docs
+    </span>
+  )}
+</a>

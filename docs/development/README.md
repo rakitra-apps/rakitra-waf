@@ -9,6 +9,7 @@ For people who want to change the code. If you only want to run it, start with [
 | Know how a request travels through the code, and which part does what | [Architecture](architecture.md) |
 | Run the tests, and measure detection and speed | [Testing](testing.md) |
 | Change the web panel, a translation, or the API | [Web panel](web-panel.md) |
+| Change the landing page, or how the documentation looks on the web | [Website](website.md) |
 | Publish a new version | [Releasing](releasing.md) |
 | Know the rules for branches, commits, and pull requests | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 
@@ -68,13 +69,14 @@ cargo xtask upstream 127.0.0.1:3000
 |---|---|
 | `crates/` | The Rust code. [What each crate does](architecture.md#crates) |
 | `web/` | The web panel |
+| `website/` | The [website](website.md): the landing page, and the documentation made from `docs/` |
 | `tests/` | Tests that start the real program, and scripts that measure it |
 | `fuzz/` | Tests with random input |
 | `ebpf/` | The program for the Linux kernel, with its own [README](../../ebpf/README.md) |
 | `deploy/` | Docker, Linux packages, systemd, and the Helm chart |
 | `examples/` | The example configuration, and an example plugin |
 | `xtask/` | Tools for developers, the [requirements](../../xtask/BUSINESS-REQUIREMENTS.md), and the [progress](../../xtask/PROGRESS.md) |
-| `docs/` | This documentation |
+| `docs/` | This documentation, for GitHub and for the website |
 
 ## Developer tools
 

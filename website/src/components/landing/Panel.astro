@@ -1,0 +1,44 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+import { Image } from "astro:assets";
+import homeDark from "../../../../docs/images/panel-home-dark.png";
+import homeLight from "../../../../docs/images/panel-home-light.png";
+import incidentDark from "../../../../docs/images/panel-incident-dark.png";
+import incidentLight from "../../../../docs/images/panel-incident-light.png";
+
+const pictures = [
+  {
+    light: homeLight,
+    dark: homeDark,
+    title: "What happens right now",
+    text: "Who visits, what was blocked, and what needs your attention.",
+    alt: "Home page of the web panel: requests, visitors, and blocked attacks of the last 24 hours, a world map of where traffic comes from, and the latest attacks",
+  },
+  {
+    light: incidentLight,
+    dark: incidentDark,
+    title: "How far an attack went",
+    text: "The requests of one attacker together, with a timeline and a report.",
+    alt: "Page of an incident in the web panel: 13 requests of one visitor, the five stages of an attack, buttons to download a report, and a timeline",
+  },
+];
+const size = { widths: [640, 1100, 1800], sizes: "(min-width: 72rem) 1100px, 100vw", loading: "lazy" as const, quality: 75 };
+---
+
+<section aria-labelledby="panel" class="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+  <h2 id="panel" class="landing-title max-w-2xl">See it in the web panel</h2>
+  <p class="landing-lead max-w-2xl">The command line and the terminal interface work with the same data.</p>
+  <div class="mt-12 flex flex-col gap-16">
+    {pictures.map((picture) => (
+      <figure>
+        <Image src={picture.light} alt={picture.alt} {...size} class="h-auto w-full rounded-xl border border-border-strong shadow-lg dark:hidden" />
+        <Image src={picture.dark} alt={picture.alt} {...size} class="hidden h-auto w-full rounded-xl border border-border-strong shadow-lg dark:block" />
+        <figcaption class="mt-5">
+          <span class="font-semibold">{picture.title}.</span>{" "}
+          <span class="text-muted-foreground">{picture.text}</span>
+        </figcaption>
+      </figure>
+    ))}
+  </div>
+  <p class="mt-8 text-sm text-muted-foreground">The pictures show made-up data.</p>
+</section>

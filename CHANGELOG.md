@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- [waf.rakitra.app](https://waf.rakitra.app) is now a full website: a landing page, and the [documentation](https://waf.rakitra.app/docs/) with search, a menu, and a dark mode.
+
 ### Changed
 
 - Merging a release into `main` now makes the tag, checks the files, and publishes them without more steps ([how](docs/development/releasing.md#make-a-release)).

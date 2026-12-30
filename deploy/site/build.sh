@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: AGPL-3.0-only
-# Makes the website with the package repositories of apt, dnf, and apk, from the files of a release.
+# Makes the installer and the package repositories of apt, dnf, and apk, from the files of a release.
+# They go beside the pages of website/, which the workflow "publish" puts into the output folder first.
 #   sh deploy/site/build.sh <folder with the files of a release> <output folder>
 #
 # Needs apt-utils, createrepo-c, gnupg, openssl, and Docker. Reads two private keys from the
@@ -89,4 +90,4 @@ docker run --rm -v "$site/apk:/apk" -v "$work/rakitra-waf.rsa:/rakitra-waf.rsa:r
         done
         chown -R $(id -u):$(id -g) /apk"
 
-cp deploy/site/install.sh deploy/site/index.html "$site/"
+cp deploy/site/install.sh "$site/"
