@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+.nimbus/
+
+# Written by scripts/sync-docs.js
+src/content/docs/docs/
+public/favicon.png

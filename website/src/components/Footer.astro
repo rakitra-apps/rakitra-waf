@@ -1,0 +1,66 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+import { repository, version } from "@/lib/site";
+import Logo from "./Logo.astro";
+
+const columns = [
+  {
+    title: "Start",
+    links: [
+      ["Installation", "/docs/installation/"],
+      ["First setup", "/docs/installation/first-setup/"],
+      ["Tutorials", "/docs/tutorial/"],
+    ],
+  },
+  {
+    title: "Look up",
+    links: [
+      ["Configuration", "/docs/configuration/"],
+      ["HTTP API", "/docs/api/"],
+      ["Troubleshooting", "/docs/troubleshooting/"],
+    ],
+  },
+  {
+    title: "Project",
+    links: [
+      ["Source code", repository],
+      ["Releases", `${repository}/releases`],
+      ["Contributing", `${repository}/blob/HEAD/CONTRIBUTING.md`],
+    ],
+  },
+  {
+    title: "Help",
+    links: [
+      ["Discussions", `${repository}/discussions`],
+      ["Issues", `${repository}/issues`],
+      ["Security", `${repository}/security`],
+    ],
+  },
+];
+---
+
+<footer class="border-t border-dashed border-border-strong bg-card" data-pagefind-ignore>
+  <div class="mx-auto flex max-w-[1480px] flex-col gap-10 px-4 pt-10 pb-8 lg:flex-row lg:justify-between lg:px-6">
+    <Logo docs={false} class="self-start" />
+    <div class="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:gap-16">
+      {columns.map((column) => (
+        <div>
+          <p class="pb-2 text-[13px] leading-none font-medium text-muted-foreground">{column.title}</p>
+          <ul>
+            {column.links.map(([label, href]) => (
+              <li>
+                <a href={href} class="inline-block py-1.5 text-[15px] leading-snug text-foreground transition-colors hover:text-link">{label}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="border-t border-dashed border-border-strong">
+    <div class="mx-auto flex max-w-[1480px] flex-col gap-2 px-4 py-4 text-[13px] text-muted-foreground sm:flex-row sm:gap-6 lg:px-6">
+      <span>Free and open source, under the <a href={`${repository}/blob/HEAD/LICENSE`} class="underline underline-offset-2 hover:text-foreground">AGPL-3.0</a> license.</span>
+      <a href={`${repository}/blob/HEAD/CHANGELOG.md`} class="hover:text-foreground">Version {version}</a>
+    </div>
+  </div>
+</footer>

@@ -18,6 +18,7 @@ It keeps going after a failure, prints `ok` or `FAILED` for each check, and name
 | `format` | The format of the Rust code | `cargo fmt --all --check` |
 | `dependencies` | Licenses and known holes of the crates we use | `cargo deny check` |
 | `web` | The panel: API types, type check, tests, and build | In `web/`: `pnpm check && pnpm test && pnpm build` |
+| `website` | The website: type check, build, and that every link in it works | In `website/`: `pnpm check && pnpm build` |
 | `clippy` | Common mistakes in Rust | `cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | `test` | All Rust tests | `sh .github/scripts/test.sh` |
 | `pages` | Every page of the panel in Chrome, on a phone and a computer, light and dark: width, keyboard, contrast, names for screen readers, and that nothing comes from another server | `node web/scripts/check-pages.js target/debug/rakitra-waf`, after `pnpm build` in `web/` and `cargo build` |

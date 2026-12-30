@@ -93,4 +93,4 @@ The panel may only load its own files. Its Content Security Policy refuses scrip
 
 ---
 
-Previous: [Testing](testing.md) · Next: [Releasing](releasing.md)
+Previous: [Testing](testing.md) · Next: [Website](website.md)

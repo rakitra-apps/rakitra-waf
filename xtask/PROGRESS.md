@@ -8,9 +8,13 @@ Other documents: [business requirements](BUSINESS-REQUIREMENTS.md) (what is bein
 
 Rakitra WAF is a gatekeeper for websites: it inspects every visitor and turns away the ones that are attacking.
 
-**Version 1.0.0 is released (December 30, 2026).** It is new, and has not run for a long time on real servers yet.
+**Version 1.0 is released (December 30, 2026).** It is new, and has not run for a long time on real servers yet.
 
 The whole project is now in English, and work follows [gitflow](../CONTRIBUTING.md).
+
+There is now a [website](../docs/development/website.md) in `website/` (December 30, 2026), not published yet: a landing page with a moving world map of blocked and normal requests, and the documentation, made from `docs/`, in the layout of the Cloudflare documentation with our own colors and logo. It will replace the simple page at `https://waf.rakitra.app` with the next release. All links in its 113 pages work. In a headless browser, seven pages were checked at four widths, light and dark, for contrast, names for screen readers, and requests to other servers. The Tab key was tried on the narrowest and the widest. The search, the menu on a phone, the copy buttons, and the pause button work. Not tried: a real phone, Safari and Firefox, a screen reader, and the workflow that puts the website together with the package repositories, which only runs on GitHub.
+
+The page that a blocked visitor sees has a new design (December 30, 2026). It shows the block ID, the time, the website, and how to reach the owner, and says what a visitor can do. It does not name the rule, loads nothing from elsewhere, and is about 5 KB. In a headless browser, sample attacks through a real proxy were checked at four widths, light and dark, for contrast and size, and the buttons were tried. Its fixed words are only in English. Not tried: a real phone. The pages of the browser check, the sign-in gate, and the waiting room keep their simple look.
 
 The sign-in screen has a new design, new text, and a lighter animation that starts by itself and can be paused (December 29, 2026). In a 4-second recording the browser did not repaint or lay out the page once. Its web checks, 33 web tests, and build passed, and it was looked at in a headless browser against a stand-in server, not the real one.
 
@@ -136,7 +140,11 @@ There is a new page about [what an application knows about its visitors](../docs
 
 Every fact now has one place, and other pages link to it (December 30, 2026): how fast we answer a security report in [SECURITY.md](../SECURITY.md), and what the money of sponsors is for in [SPONSORS.md](../SPONSORS.md). Two pages outside of the repository have to match it by hand. They are listed in [Releasing](../docs/development/releasing.md#make-a-release).
 
-Version 1.0.1 is being released (December 30, 2026). It has the new documentation and Rust 1.100.1, and the program works the same. `cargo xtask release-check` now also finds files that still have an older version of the program or of Rust.
+Version [1.0.1](https://github.com/rakitra-apps/rakitra-waf/releases/tag/v1.0.1) is released (December 30, 2026). It has the new documentation and Rust 1.100.1, and the program works the same. The release workflow passed at the first attempt. The package lists on `https://waf.rakitra.app`, the image `latest`, and the Helm chart have 1.0.1, but it was not installed from there again. `cargo xtask release-check` now also finds files that still have an older version of the program or of Rust.
+
+In CI for 1.0.1, the installation test on ARM failed once, because another process on the test machine of GitHub already used port 443. It passed when it ran again. The log does not say which process it was. The test now shows it when it fails.
+
+The next release needs one decision only: merging its pull request into `main` (December 30, 2026). Workflows then make the tag, check that every file is there, publish the release, and open the pull request back into `develop`. The two scripts were tried on a computer with a stand-in for GitHub. The workflows themselves can only run at the next release.
 
 ## Next
 

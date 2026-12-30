@@ -1,0 +1,38 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+// The features are the table in README.md.
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import readme from "../../../../README.md?raw";
+
+const table = /\n## Features\n([\s\S]*?)\n## /.exec(readme)?.[1] ?? "";
+const features = [...table.matchAll(/^\| \*\*(.+?)\*\* \| (.+?) \|$/gm)].map((row) => ({
+  title: row[1]!,
+  text: row[2]!,
+}));
+if (features.length < 3) throw new Error("README.md: the table under Features was not found");
+
+const icons: Record<string, string> = {
+  "Stops attacks": "ph:shield-check",
+  "Goes live safely": "ph:rewind",
+  "Holds back bots": "ph:robot",
+  "Protects APIs": "ph:brackets-curly",
+  "Explains what happened": "ph:magnifying-glass",
+  "Works as a proxy": "ph:arrows-left-right",
+  "Fits your work": "ph:terminal-window",
+};
+---
+
+<section aria-labelledby="features" class="border-y border-border bg-card">
+  <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+    <h2 id="features" class="landing-title max-w-2xl">Everything in one program, on your own server</h2>
+    <ul class="mt-12 grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+      {features.map((feature, i) => (
+        <li class:list={["bg-background p-6 sm:p-7", (i === 0 || i === 6) && "lg:col-span-2", i === 6 && "sm:max-lg:col-span-2"]}>
+          <Icon name={icons[feature.title] ?? "ph:shield"} class="size-6 text-link" />
+          <h3 class="mt-4 font-semibold">{feature.title}</h3>
+          <p class="mt-2 text-[0.9375rem] leading-6 text-muted-foreground">{feature.text}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

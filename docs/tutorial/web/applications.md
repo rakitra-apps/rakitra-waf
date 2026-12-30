@@ -259,14 +259,14 @@ What a visitor sees when a request is refused. Sometimes that is a real visitor,
 | Setting | Meaning |
 |---|---|
 | Title | The heading, such as `Access denied` |
-| Message | The text below it |
-| Contact | An email address, a link, or other text. Visitors can send the block ID there, and you look it up under Activity |
+| Message | The text below it. Your own text also replaces the tips under `What you can do`, so say what a visitor can do |
+| Contact | An email address, a link, or other text. Visitors can send the block ID there, and you look it up under Activity. An email address or link also becomes a button, and the email already has the ID in its subject |
 | Logo | PNG, JPEG, WebP, or SVG, up to 32 KB. `Remove logo` takes it away |
 | HTTP status | 403 is usual. 404 hides that the page exists. Requests that are only too large have their own status |
 | Use custom HTML | Replaces the whole page with your own. `{{id}}` is required and becomes the block ID. You can also use `{{title}}`, `{{message}}`, `{{logo}}`, and `{{contact}}` |
 | Use custom JSON | For apps and scripts that ask for JSON. `{{id}}` is required |
 
-`Preview` shows the page while you type, also as it looks on a phone. Scripts and images from other sites do not run in the preview. The block ID is always shown, and the rule that matched is never named.
+`Preview` shows the page while you type, also as it looks on a phone. Scripts and images from other sites do not run in the preview, so it lacks the time, the website, and the buttons to copy the ID and go back. The block ID is always shown, and the rule that matched is never named.
 
 ---
 

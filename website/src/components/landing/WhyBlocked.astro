@@ -1,0 +1,129 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+// One request on its way through the firewall, with the example of the README.
+const steps = [
+  {
+    title: "A request comes in",
+    text: "It asks for a file. The address looks a little strange, but nothing says yet that it is an attack.",
+  },
+  {
+    title: "It is taken apart",
+    text: "Path, parameters, headers, cookies, and body are looked at one by one. Encoded values are decoded first, because attackers hide attacks that way.",
+  },
+  {
+    title: "Every rule gives points",
+    text: "A rule that matches adds points to a score. This one is enough: the request reaches the limit of 5.",
+  },
+  {
+    title: "It is blocked, and you can see why",
+    text: "The visitor gets an ID. With that ID you find the request, the rule, and the exact text that it found. If it was a mistake, you make an exception for just this case.",
+  },
+];
+---
+
+<section aria-labelledby="why" class="border-y border-border bg-card">
+  <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+    <h2 id="why" class="landing-title max-w-2xl">Every block has a reason that you can read</h2>
+    <p class="landing-lead max-w-2xl">Follow one request, from the moment it arrives until it is refused.</p>
+
+    <div data-story data-step="4" class="mt-12 grid gap-10 lg:mt-4 lg:grid-cols-2 lg:gap-16">
+      <ol class="flex flex-col gap-8 lg:gap-0">
+        {steps.map((step, i) => (
+          <li data-story-step={i + 1} class="lg:flex lg:min-h-[52vh] lg:flex-col lg:justify-center">
+            <p class="font-mono text-sm font-medium text-link">{i + 1} / {steps.length}</p>
+            <h3 class="mt-2 text-xl font-semibold tracking-tight">{step.title}</h3>
+            <p class="mt-2 max-w-md leading-7 text-muted-foreground">{step.text}</p>
+          </li>
+        ))}
+      </ol>
+
+      <div class="max-lg:order-first">
+        <div class="lg:sticky lg:top-[calc(50vh-13rem)]">
+          <div class="overflow-hidden rounded-2xl border border-border-strong bg-background text-sm shadow-lg">
+            <div data-from="1" class="border-b border-border p-5">
+              <p class="label">Request</p>
+              <p class="mt-1.5 font-mono text-[0.8125rem] leading-6 [overflow-wrap:anywhere]">GET /download?file=<mark>%2e%2e%2f%2e%2e%2fetc%2fpasswd</mark></p>
+            </div>
+            <div data-from="2" class="border-b border-border p-5">
+              <p class="label">Parameter "file", decoded</p>
+              <p class="mt-1.5 font-mono text-[0.8125rem] leading-6"><mark>../</mark>../etc/passwd</p>
+            </div>
+            <div data-from="3" class="border-b border-border p-5">
+              <div class="flex items-baseline justify-between gap-4">
+                <p><span class="font-mono text-[0.8125rem]">traversal-001</span> <span class="text-muted-foreground">Path traversal</span></p>
+                <p class="font-semibold tabular-nums">5 of 5</p>
+              </div>
+              <div class="score mt-3 h-2 overflow-hidden rounded-full bg-accent"><div class="h-full rounded-full bg-primary"></div></div>
+            </div>
+            <div data-from="4" class="bg-danger-muted p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-semibold text-danger">Blocked with status 403</p>
+                <p class="font-mono text-[0.8125rem]">RKT-3514-BBC3</p>
+              </div>
+              <p class="mt-1.5 leading-6">Parameter "file" points to a file outside the intended folder.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--nb-muted-foreground);
+  }
+  mark {
+    border-radius: 0.25rem;
+    background: color-mix(in oklch, var(--nb-primary) 28%, transparent);
+    padding: 0.125rem 0.25rem;
+    color: inherit;
+  }
+  /* Beside each other, the panel fills up while you scroll. Below each other, it shows the end. */
+  @media (min-width: 64rem) {
+    [data-from] {
+      transition: opacity 0.35s ease-out;
+    }
+    [data-from] > * {
+      transition:
+        opacity 0.35s ease-out,
+        transform 0.35s ease-out;
+    }
+    .score > div {
+      transform-origin: left;
+      transition: transform 0.6s 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    [data-step="1"] [data-from]:not([data-from="1"]) > *,
+    [data-step="2"] :is([data-from="3"], [data-from="4"]) > *,
+    [data-step="3"] [data-from="4"] > * {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+    :is([data-step="1"], [data-step="2"]) .score > div {
+      transform: scaleX(0);
+    }
+    :is([data-step="1"], [data-step="2"], [data-step="3"]) [data-from="4"] {
+      background: transparent;
+    }
+  }
+</style>
+
+<script>
+  import { mount } from "@cloudflare/nimbus-docs/client";
+
+  mount("[data-story]", (root) => {
+    // The step at the middle of the window is the current one.
+    const seen = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries)
+          if (entry.isIntersecting) root.dataset.step = (entry.target as HTMLElement).dataset.storyStep;
+      },
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    root.dataset.step = root.getBoundingClientRect().bottom < innerHeight / 2 ? "4" : "1";
+    root.querySelectorAll("[data-story-step]").forEach((step) => seen.observe(step));
+    return () => seen.disconnect();
+  });
+</script>

@@ -1,0 +1,77 @@
+---
+// The bar at the top of every page, laid out like Cloudflare Docs.
+import { repository } from "@/lib/site";
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import Logo from "./Logo.astro";
+import { Button } from "./ui/button";
+import { LinkButton } from "./ui/link-button";
+import SearchTrigger from "./ui/search/SearchTrigger.astro";
+import { ThemeToggle } from "./ui/theme-toggle";
+
+interface Props {
+  /** The page has a sidebar, which small screens open with a button. */
+  menu?: boolean;
+}
+
+const { menu = false } = Astro.props;
+const path = Astro.url.pathname;
+const inDocs = path.startsWith("/docs/");
+const links = [
+  { label: "Docs", href: "/docs/" },
+  { label: "Tutorials", href: "/docs/tutorial/" },
+  { label: "Configuration", href: "/docs/configuration/" },
+  { label: "API", href: "/docs/api/" },
+];
+const current = links.findLast(({ href }) => path.startsWith(href));
+---
+
+<header class="sticky top-0 z-30 border-b border-border">
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-card/80 backdrop-blur-lg"></div>
+  <div class="relative mx-auto flex h-14 items-center justify-between gap-3 px-4 lg:px-6">
+    <div class="flex min-w-0 items-center gap-3">
+      <Logo docs={inDocs} class={inDocs ? "lg:w-[calc(var(--nb-sidebar-width)-3.25rem-1px)]" : undefined} />
+      <nav aria-label="Sections" class="ml-1 hidden h-6 items-center gap-1 border-l border-border pl-4 md:flex lg:ml-4">
+        {links.map((link) => (
+          <a
+            href={link.href}
+            aria-current={link === current ? "true" : undefined}
+            class:list={[
+              "rounded-md px-2 py-1 text-[0.8125rem] font-medium whitespace-nowrap no-underline transition-colors",
+              link === current
+                ? "bg-accent text-foreground"
+                : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+            ]}
+          >
+            {link.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+      <SearchTrigger />
+      <LinkButton
+        href={repository}
+        variant="minimal"
+        shape="square"
+        aria-label="Rakitra WAF on GitHub"
+        class="hidden text-muted-foreground sm:flex md:hidden lg:flex"
+      >
+        <Icon name="ph:github-logo" class="h-4 w-4" />
+      </LinkButton>
+      <ThemeToggle class="size-9" />
+      <div class="mx-1.5 hidden h-4 w-px shrink-0 bg-border md:block" aria-hidden="true"></div>
+      <LinkButton href="/docs/installation/" variant="primary" class="hidden md:inline-flex">Install</LinkButton>
+      {menu && (
+        <Button
+          variant="ghost"
+          shape="square"
+          icon="ph:list"
+          aria-label="Open navigation"
+          data-menu-btn
+          class="text-muted-foreground lg:hidden"
+        />
+      )}
+    </div>
+  </div>
+</header>

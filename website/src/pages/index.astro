@@ -1,0 +1,69 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import Command from "@/components/landing/Command.astro";
+import Features from "@/components/landing/Features.astro";
+import GoLive from "@/components/landing/GoLive.astro";
+import Install from "@/components/landing/Install.astro";
+import Panel from "@/components/landing/Panel.astro";
+import WhyBlocked from "@/components/landing/WhyBlocked.astro";
+import WorldMap from "@/components/landing/WorldMap.astro";
+import { LinkButton } from "@/components/ui/link-button";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { config } from "virtual:nimbus/config";
+---
+
+<BaseLayout title={config.title} description={config.description}>
+  <Header />
+  <main id="main-content" tabindex="-1" class="overflow-x-clip">
+    <section class="hero px-4 pt-16 pb-20 sm:px-6 sm:pt-24">
+      <div class="mx-auto max-w-4xl text-center">
+        <h1 class="text-[2.375rem] leading-[1.08] font-semibold tracking-[-0.035em] text-balance sm:text-6xl">
+          A firewall that you are not afraid to switch on
+        </h1>
+        <p class="mx-auto mt-6 max-w-2xl text-lg leading-8 text-pretty text-muted-foreground">
+          Rakitra WAF stands in front of your website or API and stops attacks. See why a request was
+          blocked, try a change on recorded traffic first, and undo it when needed. Self-hosted, free,
+          and open source.
+        </p>
+        <Command text="curl -fsSL https://waf.rakitra.app/install.sh | sudo sh" class="mx-auto mt-9 max-w-xl" />
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-3">
+          <LinkButton href="/docs/installation/" variant="primary" size="lg">Install</LinkButton>
+          <LinkButton href="/docs/" variant="secondary" size="lg">Read the docs</LinkButton>
+        </div>
+      </div>
+      <div class="mx-auto mt-14 max-w-6xl sm:mt-20">
+        <WorldMap />
+      </div>
+    </section>
+    <WhyBlocked />
+    <GoLive />
+    <Features />
+    <Panel />
+    <Install />
+  </main>
+  <Footer />
+</BaseLayout>
+
+<style>
+  .hero {
+    background: radial-gradient(60rem 28rem at 50% 0, color-mix(in oklch, var(--nb-primary) 11%, transparent), transparent);
+  }
+</style>
+<style is:global>
+  .landing-title {
+    font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+  .landing-lead {
+    margin-top: 1rem;
+    font-size: 1.0625rem;
+    line-height: 1.75rem;
+    color: var(--nb-muted-foreground);
+    text-wrap: pretty;
+  }
+</style>
