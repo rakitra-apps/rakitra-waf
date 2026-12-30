@@ -6,6 +6,8 @@
 set -eu
 fail() {
     sudo journalctl --unit rakitra-waf --no-pager --lines 40 >&2
+    # Another program may use port 80 or 443.
+    sudo ss --listening --tcp --numeric --processes >&2
     echo "FAIL: $1" >&2
     exit 1
 }
