@@ -55,8 +55,8 @@ This example releases version 0.2.0.
    git switch -c release/0.2.0 develop
    ```
 
-2. Set `version = "0.2.0"` in `Cargo.toml`. In `CHANGELOG.md`, move the lines under `Unreleased` to a heading for the new version, such as `## [0.2.0] - 2027-01-31`. This text becomes the release notes. See them first with `sh .github/scripts/release-notes.sh 0.2.0`.
-3. Check that the features are ready for it:
+2. Set `version = "0.2.0"` in `Cargo.toml`, and write the API description again with `UPDATE_OPENAPI=1 cargo test -p rakitra-control openapi`. Step 3 finds other files that still have the old version. In `CHANGELOG.md`, move the lines under `Unreleased` to a heading for the new version, such as `## [0.2.0] - 2027-01-31`. This text becomes the release notes. See them first with `sh .github/scripts/release-notes.sh 0.2.0`.
+3. Check that the features are ready for it, and that every file has the same version of the program and of Rust:
 
    ```sh
    cargo xtask release-check --as-version 0.2.0

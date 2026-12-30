@@ -191,9 +191,13 @@ fn release_check(root: &Path, as_version: Option<Version>) -> Result<ExitCode> {
     };
     let brd = std::fs::read_to_string(root.join("xtask/BUSINESS-REQUIREMENTS.md"))?;
     let features = std::fs::read_to_string(root.join("xtask/features.toml"))?;
-    let report = release::check(&brd, &features, &version, &|path, test| {
+    let mut report = release::check(&brd, &features, &version, &|path, test| {
         std::fs::read_to_string(root.join(path)).is_ok_and(|text| text.contains(test))
     })?;
+    let copies = release::outdated_copies(env!("CARGO_PKG_VERSION"), &|path| {
+        Ok(std::fs::read_to_string(root.join(path))?)
+    })?;
+    report.problems.extend(copies);
 
     println!(
         "Version {version}: {} of {} items done.",
