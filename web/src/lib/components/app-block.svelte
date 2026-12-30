@@ -219,7 +219,7 @@
           name="preview-{frame}"
           title={t('Block page preview')}
           sandbox=""
-          class={cn('h-[28rem] w-full rounded-control border bg-white', phone && 'mx-auto max-w-[22.5rem]')}
+          class={cn('h-[40rem] w-full rounded-control border bg-white', phone && 'mx-auto max-w-[22.5rem]')}
         ></iframe>
       {/key}
       <p class="text-muted-foreground">

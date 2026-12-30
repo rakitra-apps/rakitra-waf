@@ -12,8 +12,17 @@ use rakitra_rules::{BlockPageConfig, fill};
 
 const JSON: &str = r#"{"error":"request_rejected","id":"{{id}}"}"#;
 const TITLE: &str = "Access denied";
-const MESSAGE: &str = "Your request was not processed. If this is a mistake, contact the \
-                       site owner and quote this ID.";
+const MESSAGE: &str = "Your request was not processed. A security check on this website stopped \
+                       it. This can also happen to real visitors by mistake.";
+/// Only below the usual message. Who writes their own says there what to do, maybe in another
+/// language. It has to be true for every reason, also for limits and blocked countries.
+const HELP: &str = "<h2>What you can do</h2>\n<ol>\n\
+    <li>Wait a moment, then go back and try again.</li>\n\
+    <li>If you use a VPN or a proxy, turn it off and try again.</li>\n\
+    <li>If it happens again, send the block ID to the owner of this website. With it, they can \
+    find out what happened.</li>\n</ol>";
+/// In place of a logo.
+const SHIELD: &str = r#"<div class="shield"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8-7.5 9.5-4.3-1.5-7.5-4.9-7.5-9.5V6zM12 8.5v4M12 15.8v.01"/></svg></div>"#;
 /// It is part of every page, see `rakitra_rules::BlockPageConfig`.
 const MAX_LOGO: usize = 32 * 1024;
 
@@ -91,7 +100,7 @@ impl Logo {
     fn html(&self) -> String {
         let data = BASE64_STANDARD.encode(&self.bytes);
         format!(
-            r#"<img src="data:{};base64,{data}" alt="" style="max-width:100%;max-height:64px">"#,
+            r#"<img class="logo" src="data:{};base64,{data}" alt="" style="max-width:100%;max-height:64px">"#,
             self.content_type
         )
     }
@@ -111,15 +120,22 @@ pub(crate) struct Page {
 impl BlockPage {
     pub fn new(config: &BlockPageConfig, logo: Option<&Logo>) -> Self {
         let template = config.html.as_deref().unwrap_or(include_str!("block.html"));
-        let text = |text: &Option<String>, usual: &str| {
+        let own = |text: &Option<String>| {
             let text = text.as_deref().map(str::trim);
-            escape(text.filter(|text| !text.is_empty()).unwrap_or(usual))
+            text.filter(|text| !text.is_empty()).map(escape)
         };
+        let contact = Contact::new(config.contact.as_deref().unwrap_or_default());
         let html = fill(template, |name| match name {
-            "title" => Some(text(&config.title, TITLE)),
-            "message" => Some(text(&config.message, MESSAGE)),
+            "title" => Some(own(&config.title).unwrap_or_else(|| TITLE.into())),
+            "message" => Some(own(&config.message).unwrap_or_else(|| MESSAGE.into())),
             "logo" => Some(logo.map(Logo::html).unwrap_or_default()),
-            "contact" => Some(contact(config.contact.as_deref().unwrap_or_default())),
+            "contact" => Some(contact.paragraph()),
+            // Only of the built-in page: `BlockPageConfig::problems` refuses them in others.
+            "mark" => Some(logo.map_or_else(|| SHIELD.into(), Logo::html)),
+            "help" if own(&config.message).is_none() => Some(HELP.into()),
+            "help" => Some(String::new()),
+            "contact_row" => Some(contact.row()),
+            "contact_button" => Some(contact.button()),
             _ => None,
         });
         let json = config.json.as_deref().unwrap_or(JSON);
@@ -173,20 +189,59 @@ fn escape(text: &str) -> String {
     safe
 }
 
-fn contact(text: &str) -> String {
-    let text = text.trim();
-    let safe = escape(text);
-    let single = !text.contains(char::is_whitespace);
-    let shown = if text.is_empty() {
-        return String::new();
-    } else if single && (text.starts_with("https://") || text.starts_with("http://")) {
-        format!(r#"<a href="{safe}">{safe}</a>"#)
-    } else if single && text.contains('@') && !text.contains(':') {
-        format!(r#"<a href="mailto:{safe}">{safe}</a>"#)
-    } else {
-        safe
-    };
-    format!("<p>Contact: {shown}</p>")
+/// How to reach the owner of the site. Everything in it is safe to use in HTML.
+struct Contact {
+    text: String,
+    /// Where a link leads.
+    link: Option<String>,
+}
+
+impl Contact {
+    fn new(text: &str) -> Self {
+        let text = text.trim();
+        let safe = escape(text);
+        let single = !text.contains(char::is_whitespace);
+        let link = if single && (text.starts_with("https://") || text.starts_with("http://")) {
+            Some(safe.clone())
+        } else if single && text.contains('@') && !text.contains([':', '?']) {
+            // `render` puts the id there.
+            Some(format!("mailto:{safe}?subject=Block%20ID%20{{{{id}}}}"))
+        } else {
+            None
+        };
+        Self { text: safe, link }
+    }
+
+    fn shown(&self) -> String {
+        match &self.link {
+            Some(link) => format!(r#"<a href="{link}">{}</a>"#, self.text),
+            None => self.text.clone(),
+        }
+    }
+
+    /// For pages that people wrote themselves.
+    fn paragraph(&self) -> String {
+        if self.text.is_empty() {
+            return String::new();
+        }
+        format!("<p>Contact: {}</p>", self.shown())
+    }
+
+    fn row(&self) -> String {
+        if self.text.is_empty() {
+            return String::new();
+        }
+        format!(
+            r#"<div class="row"><dt>Contact</dt><dd>{}</dd></div>"#,
+            self.shown()
+        )
+    }
+
+    fn button(&self) -> String {
+        self.link.as_ref().map_or_else(String::new, |link| {
+            format!(r#"<a class="button main" href="{link}">Contact us</a>"#)
+        })
+    }
 }
 
 #[cfg(test)]
@@ -212,9 +267,36 @@ mod tests {
         assert!(page.contains("mailto:a@shop.test&quot;onclick=x"), "{page}");
         assert!(page.contains("RKT-1") && page.contains("Your request"));
         assert_eq!(
-            contact("javascript:alert(1)@x"),
+            Contact::new("javascript:alert(1)@x").paragraph(),
             "<p>Contact: javascript:alert(1)@x</p>"
         );
+    }
+
+    #[test]
+    fn the_page_fits_what_is_known() {
+        let usual = show(&BlockPageConfig::default(), None, false);
+        assert!(usual.contains("What you can do") && usual.contains("class=\"shield\""));
+        assert!(
+            !usual.contains("Contact") && !usual.contains("{{"),
+            "{usual}"
+        );
+        // It answers every attack, so it has to stay small.
+        assert!(usual.len() < 8 * 1024, "{} bytes", usual.len());
+
+        let config = BlockPageConfig {
+            message: Some("Hubungi kami.".into()),
+            contact: Some("help@shop.test".into()),
+            ..BlockPageConfig::default()
+        };
+        let logo = Logo::new(PNG.into()).unwrap();
+        let page = show(&config, Some(&logo), false);
+        assert!(!page.contains("What you can do") && !page.contains("class=\"shield\""));
+        assert_eq!(
+            page.matches("mailto:help@shop.test?subject=Block%20ID%20RKT-1\"")
+                .count(),
+            2
+        );
+        assert!(!page.contains("{{"), "{page}");
     }
 
     #[test]
@@ -227,7 +309,7 @@ mod tests {
         let logo = Logo::new(PNG.into()).unwrap();
         let page = show(&config, Some(&logo), false);
         assert!(
-            page.starts_with("<img src=\"data:image/png;base64,iVBORw")
+            page.starts_with("<img class=\"logo\" src=\"data:image/png;base64,iVBORw")
                 && page.ends_with("<i>RKT-1</i>"),
             "{page}"
         );
