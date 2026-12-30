@@ -3,7 +3,7 @@
 # name or the address of the application server.
 #
 # The web panel only accepts local connections, so a container port does not expose it.
-# To open it, set admin.remote and add port 9443. Docker can hide the source address,
+# To open it, set admin.remote. Docker can hide the source address,
 # so check that admin.remote.allow works here first.
 # Status: docker compose exec rakitra-waf rakitra-waf status
 services:

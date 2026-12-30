@@ -2142,7 +2142,7 @@
     "Can sign in": "Bisa masuk",
     "Has to choose a new password": "Harus memilih kata sandi baru",
     "Turned off": "Dimatikan",
-    "0.0.0.0 means every address of this server. Open the port in your firewall.": "0.0.0.0 berarti semua alamat server ini. Buka port ini di firewall Anda.",
+    "Leave it empty to use the HTTPS address of the proxy. Then no other port has to be open.": "Kosongkan untuk memakai alamat HTTPS proxy. Dengan begitu, tidak perlu membuka port lain.",
     "Allow other computers": "Izinkan komputer lain",
     "Always encrypted, and always with a password and a code.": "Selalu terenkripsi, dan selalu dengan kata sandi dan kode.",
     "Anyone may open the sign-in page": "Siapa pun boleh membuka halaman masuk",

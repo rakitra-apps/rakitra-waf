@@ -31,13 +31,15 @@
   let names = $state(untrack(() => (remote?.urls ?? []).map((url) => new URL(url).hostname.replace(/^\[|\]$/g, '')).join(', ')));
   let allow = $state(untrack(() => (remote?.allow ?? []).join(', ')));
   let everyone = $state(untrack(() => remote?.allow.length === 0));
-  let listen = $state(untrack(() => remote?.listen ?? '0.0.0.0:9443'));
+  let listen = $state(untrack(() => remote?.listen ?? ''));
   let acme = $state(untrack(() => remote?.acme ?? true));
   let email = $state('');
   let accept_terms = $state(false);
   let plan = $state.raw<Schemas['Plan']>();
   let error = $state('');
   let done = $state('');
+  // Not when the panel is at the address of the proxy.
+  let restart = $state(false);
 
   // Only the first time, for the whole server.
   const asks = $derived(acme && !options.acme);
@@ -52,7 +54,9 @@
       consent: enabled && asks ? { email, accept_terms } : null,
       ...step,
     };
-    return ask(api.POST('/api/v1/remote-access', { body }));
+    const result = await ask(api.POST('/api/v1/remote-access', { body }));
+    restart = result.warnings.some((line) => line.endsWith('after a restart'));
+    return result;
   };
 
   async function save(event: SubmitEvent) {
@@ -84,7 +88,7 @@
 <div class="space-y-4">
   {#if done}
     <Notice kind="success">{done}</Notice>
-    <RestartNote />
+    {#if restart}<RestartNote />{/if}
   {/if}
   {#if remote?.error}
     <Verdict look="danger" title={t('There is a problem with the certificate')} text={said(remote.error)} />
@@ -132,8 +136,7 @@
         {/if}
         <Field
           label={t('IP and port to listen on')}
-          hint={t('0.0.0.0 means every address of this server. Open the port in your firewall.')}
-          required
+          hint={t('Leave it empty to use the HTTPS address of the proxy. Then no other port has to be open.')}
           bind:value={listen}
         />
         <fieldset>

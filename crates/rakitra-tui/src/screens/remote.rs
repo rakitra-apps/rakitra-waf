@@ -67,8 +67,8 @@ fn form(present: Option<&RemoteAccess>, options: &AppOptions) -> FormWindow {
         )
         .text(
             "Address",
-            "IP and port to listen on. 0.0.0.0 means every address of this server.",
-            present.map_or("0.0.0.0:9443", |remote| &remote.listen),
+            "IP and port. Empty uses the HTTPS address of the proxy, so no other port has to be open.",
+            present.map_or("", |remote| &remote.listen),
         )
         .yes_no(
             "Use Let's Encrypt",
@@ -91,7 +91,7 @@ fn form(present: Option<&RemoteAccess>, options: &AppOptions) -> FormWindow {
         };
         cx.push(change(RemoteChange {
             enabled: true,
-            listen: form.needs("Address")?,
+            listen: form.get("Address").trim().to_owned(),
             names: form.list("Domains"),
             allow,
             acme,
@@ -112,8 +112,7 @@ impl Screen for Remote {
     }
 
     fn about(&self) -> &'static str {
-        "Open the panel, the command line, and this program from other computers. Changes work \
-         after a restart."
+        "Open the panel, the command line, and this program from other computers."
     }
 
     fn keys(&self) -> Keys {

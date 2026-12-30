@@ -41,7 +41,7 @@ All paths start with `/api/v1`. There are three ways to reach the API.
 |---|---|---|
 | The server itself, over the Unix socket | `/run/rakitra-waf/admin.sock` | No token. Your Linux user must be allowed to open the socket, which means `root` after a package install. You have the rights of an admin |
 | The server itself, over HTTP | `http://127.0.0.1:9180` | Token or session cookie |
-| Another computer, over HTTPS | The address in [`admin.remote`](../configuration/server.md#remote-access), e.g. `https://waf.example.com:9443` | Token or session cookie |
+| Another computer, over HTTPS | The address in [`admin.remote`](../configuration/server.md#remote-access), e.g. `https://waf.example.com` | Token or session cookie |
 
 Over the Unix socket, `curl` needs a host name that is not used for anything:
 

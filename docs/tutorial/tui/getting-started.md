@@ -21,7 +21,7 @@ If you see an error about the connection, check that the service is running with
 This works after [remote access](#allow-other-computers) is on:
 
 ```sh
-rakitra-waf tui --server https://waf.example.com:9443
+rakitra-waf tui --server https://waf.example.com
 ```
 
 If you signed in before with [`rakitra-waf login`](../cli/getting-started.md#login), the TUI uses that session. Otherwise it shows a window named Sign in:
@@ -47,11 +47,10 @@ The web panel, the command line, and the TUI can only be used on the server itse
    |---|---|
    | Domains | The name for the panel, such as `waf.example.com`. It has to point to this server |
    | Who may connect | IPs or networks, such as `203.0.113.0/24`. `everyone` allows all |
-   | Address | IP and port to listen on. `0.0.0.0:9443` is every address of the server |
+   | Address | Empty for the HTTPS address of the proxy. Another IP and port needs a restart |
    | Use Let's Encrypt | A free certificate. Port 80 has to be open to the internet |
 
 3. Look at the lines that change, and press Enter.
-4. Restart the service: `sudo systemctl restart rakitra-waf`
 
 The tab then shows the address, who may connect, and how long the certificate is valid. `d` closes it again.
 
@@ -208,7 +207,7 @@ Press `S`. The field shows the server that you use now.
 [↑↓] move between fields  [←→] change choice  [Enter] next  [Esc] cancel
 ```
 
-Type the address, for example `https://waf.example.com:9443`, or the path of a socket on this computer, and press Enter.
+Type the address, for example `https://waf.example.com`, or the path of a socket on this computer, and press Enter.
 
 ## Colors
 

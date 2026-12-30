@@ -7,7 +7,7 @@
       "name": "AGPL-3.0-only",
       "identifier": "AGPL-3.0-only"
     },
-    "version": "1.0.2"
+    "version": "1.1.0"
   },
   "paths": {
     "/api/v1/access": {
@@ -10020,7 +10020,8 @@
             "type": "boolean"
           },
           "listen": {
-            "type": "string"
+            "type": "string",
+            "description": "IP and port. When it is empty, the address where the proxy accepts HTTPS, or\n`0.0.0.0:9443` when there is none or a name is an IP."
           },
           "names": {
             "type": "array",

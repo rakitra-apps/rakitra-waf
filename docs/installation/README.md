@@ -49,9 +49,8 @@ The tests ran on a virtual machine with 2 vCPUs and 4 GB of memory.
 | Port | Who connects | What for |
 |---|---|---|
 | 80 | Visitors | HTTP, and the check by Let's Encrypt |
-| 443 | Visitors | HTTPS |
+| 443 | Visitors | HTTPS, and the web panel, CLI, and TUI from other computers. Those are closed until you [set it up](../configuration/server.md#remote-access) |
 | 9180 | Only the server itself | Web panel |
-| 9443 (example) | Addresses you choose | Web panel, CLI, and TUI from other computers. Closed until you [set it up](../configuration/server.md#remote-access) |
 | 9100 | Only the server itself | Metrics for Prometheus. Closed until you turn it on |
 | 7443 (example) | Other servers of a cluster | Only with a [cluster](../configuration/cluster.md) |
 

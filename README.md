@@ -111,14 +111,13 @@ sudo rakitra-waf app check shop
 
 **3. Open the web panel on your own domain**
 
-Point a domain to the server, open port 9443 in its firewall, and use your own IP address for `--allow`. The certificate comes from Let's Encrypt.
+Point a domain to the server, and use your own IP address for `--allow`, not the one of the server. The certificate comes from Let's Encrypt.
 
 ```sh
 sudo rakitra-waf panel open waf.example.com --accept-terms --allow 203.0.113.7
-sudo systemctl restart rakitra-waf
 ```
 
-The panel is then at `https://waf.example.com:9443`. Without a domain, use an [SSH tunnel](docs/installation/first-setup.md#step-2-open-the-web-panel).
+The panel is then at `https://waf.example.com`. Without a domain, use an [SSH tunnel](docs/installation/first-setup.md#step-2-open-the-web-panel).
 
 **4. Start to block when you are ready**
 
