@@ -21,9 +21,9 @@ These are our goals. We are a small team, and we will tell you when we need more
 
 | Step | Goal |
 |---|---|
-| We confirm that we received your report | Within 3 working days |
-| We tell you whether we could repeat it, and how serious we think it is | Within 10 working days |
-| We keep you informed | At least every 2 weeks |
+| We confirm that we received your report | Within 6 working days |
+| We tell you whether we could repeat it, and how serious we think it is | Within 20 working days |
+| We keep you informed | At least every 4 weeks |
 | We publish a fix | As soon as we can, and within 90 days |
 
 We agree with you on a date to make it public, normally when a fixed version is available. We then publish a [security advisory](https://github.com/rakitra-apps/rakitra-waf/security/advisories), request a CVE when it fits, and name you if you want that. If a problem is already being used in attacks, we may publish sooner. There is no bug bounty.

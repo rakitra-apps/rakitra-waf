@@ -198,4 +198,4 @@ A patch is never applied by itself. You choose each one, see [Rule packages and 
 
 ---
 
-Previous: [Application settings](apps.md) · Next: [Integrations](integrations.md)
+Previous: [What your application knows about a visitor](visitor-information.md) · Next: [Integrations](integrations.md)

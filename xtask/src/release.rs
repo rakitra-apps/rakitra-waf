@@ -90,6 +90,54 @@ pub fn check(
     })
 }
 
+/// Files that repeat the version of the program or of Rust, compared with the place where each is
+/// set: `Cargo.toml` and `rust-toolchain.toml`. `read` gets a path in the repository.
+pub fn outdated_copies(
+    version: &str,
+    read: &dyn Fn(&str) -> Result<String>,
+) -> Result<Vec<String>> {
+    #[derive(Deserialize)]
+    struct File {
+        toolchain: Toolchain,
+    }
+    #[derive(Deserialize)]
+    struct Toolchain {
+        channel: String,
+    }
+    let rust = toml::from_str::<File>(&read("rust-toolchain.toml")?)?
+        .toolchain
+        .channel;
+    let minor = rust.rsplit_once('.').map_or(&*rust, |(minor, _)| minor);
+
+    let mut problems = Vec::new();
+    for (path, line) in [
+        (CHART, format!("version: {version}")),
+        (CHART, format!("appVersion: \"{version}\"")),
+        (
+            "docs/installation/kubernetes.md",
+            format!("VERSION={version}"),
+        ),
+        ("Cargo.toml", format!("rust-version = \"{minor}\"")),
+    ] {
+        if !read(path)?.lines().any(|found| found == line) {
+            problems.push(format!("{path} has no line `{line}`"));
+        }
+    }
+    if !read("README.md")?.contains(&format!("/badge/rust-{minor}-")) {
+        problems.push(format!("README.md has no badge for Rust {minor}"));
+    }
+    for line in read("deploy/docker/Dockerfile")?.lines() {
+        if let Some(image) = line.strip_prefix("FROM rust:")
+            && !image.starts_with(&format!("{rust}-"))
+        {
+            problems.push(format!("Dockerfile does not use Rust {rust}: {line}"));
+        }
+    }
+    Ok(problems)
+}
+
+const CHART: &str = "deploy/helm/rakitra-waf/Chart.yaml";
+
 /// Items that version 1.0 does not wait for: the AI Advisor and the AI chat, which are optional.
 const MAY_BE_OPEN: [&str; 2] = ["EZ-13", "EZ-15"];
 
@@ -153,6 +201,30 @@ mod tests {
     fn tracks_exactly_the_brd() {
         let features = item("G1", "planned", "") + &item("PX-02", "planned", "");
         assert_eq!(problems(&features, "0.1.0").len(), 2);
+    }
+
+    #[test]
+    fn finds_outdated_copies_of_a_version() {
+        let outdated = |version: &str, rust: &str| {
+            outdated_copies(version, &|path| {
+                Ok(match path {
+                    "rust-toolchain.toml" => format!("[toolchain]\nchannel = \"{rust}\"\n"),
+                    CHART => "version: 1.0.1\nappVersion: \"1.0.1\"\n".into(),
+                    "docs/installation/kubernetes.md" => "VERSION=1.0.1\n".into(),
+                    "Cargo.toml" => "rust-version = \"1.100\"\n".into(),
+                    "README.md" => "https://img.shields.io/badge/rust-1.100-b7410e".into(),
+                    _ => "FROM rust:1.100.1-alpine@sha256:0 AS a\nFROM scratch\n".into(),
+                })
+            })
+            .unwrap()
+            .len()
+        };
+        assert_eq!(outdated("1.0.1", "1.100.1"), 0);
+        // The chart has it twice, and the page about Kubernetes once.
+        assert_eq!(outdated("1.0.2", "1.100.1"), 3);
+        // Only the image has the last number.
+        assert_eq!(outdated("1.0.1", "1.100.2"), 1);
+        assert_eq!(outdated("1.0.1", "1.101.0"), 3);
     }
 
     #[test]

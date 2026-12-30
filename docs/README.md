@@ -17,6 +17,7 @@ Rakitra WAF is a web application firewall that you run on your own server. It st
 | Use the terminal interface | [TUI tutorial](tutorial/tui/README.md) |
 | Use the web panel | [Web panel tutorial](tutorial/web/README.md) |
 | Look up a setting in the configuration file | [Configuration](configuration/README.md) |
+| Read the IP address of visitors in my application | [What your application knows about a visitor](configuration/visitor-information.md) |
 | Write a script or connect another system | [HTTP API](api/README.md) |
 | Change the code | [Development](development/README.md) |
 | Solve a problem | [Troubleshooting](troubleshooting.md) |

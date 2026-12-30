@@ -109,6 +109,10 @@ sudo rakitra-waf app check shop
 
 This opens your application through the firewall, once normally and once with a harmless sample attack. It works before you change DNS.
 
+### The address of your visitors
+
+Your application now sees connections from Rakitra WAF. The address of the visitor is in the header `X-Forwarded-For`. [What your application knows about a visitor](../configuration/visitor-information.md) shows how to read it in Laravel, WordPress, Express, Django, and others.
+
 ### Behind a CDN or load balancer
 
 When a service such as a CDN stands in front of your server, every visitor seems to have the address of that service. Tell Rakitra WAF which addresses belong to it:

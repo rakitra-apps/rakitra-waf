@@ -55,8 +55,8 @@ This example releases version 0.2.0.
    git switch -c release/0.2.0 develop
    ```
 
-2. Set `version = "0.2.0"` in `Cargo.toml`. In `CHANGELOG.md`, move the lines under `Unreleased` to a heading for the new version, such as `## [0.2.0] - 2027-01-31`. This text becomes the release notes. See them first with `sh .github/scripts/release-notes.sh 0.2.0`.
-3. Check that the features are ready for it:
+2. Set `version = "0.2.0"` in `Cargo.toml`, and write the API description again with `UPDATE_OPENAPI=1 cargo test -p rakitra-control openapi`. Step 3 finds other files that still have the old version. In `CHANGELOG.md`, move the lines under `Unreleased` to a heading for the new version, such as `## [0.2.0] - 2027-01-31`. This text becomes the release notes. See them first with `sh .github/scripts/release-notes.sh 0.2.0`.
+3. Check that the features are ready for it, and that every file has the same version of the program and of Rust:
 
    ```sh
    cargo xtask release-check --as-version 0.2.0
@@ -75,6 +75,13 @@ This example releases version 0.2.0.
 6. Open a pull request from `main` into `develop`, so both have the same version.
 7. The workflow `release` now builds the packages for Intel, AMD, and ARM, signs their checksums, checks the signatures, and makes a draft release on GitHub with the notes of this version. A version such as `0.2.0-rc.1` is marked as a pre-release. It also pushes the image to `ghcr.io/rakitra-apps/rakitra-waf`, under the version. Look at the draft, then publish it.
 8. Publishing starts the workflow `publish`. It makes the website with the package repositories, moves the tag `latest` of the image, and pushes the Helm chart. They have the newest stable version, or the newest pre-release as long as there is no stable one.
+
+Two pages outside of the repository repeat facts from it. Look at them after a release, and when you change one of these facts:
+
+| Page | Has to match |
+|---|---|
+| [Best Practices badge](https://www.bestpractices.dev/projects/19031) | [`.bestpractices.json`](../../.bestpractices.json) |
+| [GitHub Sponsors](https://github.com/sponsors/ibnusurkati) | [SPONSORS.md](../../SPONSORS.md): what the money is for |
 
 The workflow stops when the tag is not on `main`, differs from the version in `Cargo.toml`, when `CHANGELOG.md` has no text for the version, or when the variable with the release key is missing.
 

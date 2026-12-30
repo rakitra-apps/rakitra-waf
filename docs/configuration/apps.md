@@ -91,6 +91,8 @@ Set this when a CDN or another proxy stands in front of Rakitra WAF. Otherwise e
 | `client_ip.trusted_proxies` | `[]` | Addresses of the proxy. Only they may say who the visitor is |
 | `client_ip.header` | `x-forwarded-for` | Header with the address of the visitor. Some CDNs use their own, such as `cf-connecting-ip` |
 
+How your application reads the address is in [What your application knows about a visitor](visitor-information.md).
+
 List only addresses that belong to your proxy. Networks wider than `/8` for IPv4 or `/16` for IPv6 are refused, because a trusted address can claim to be any visitor.
 
 ## Limits
@@ -398,4 +400,4 @@ For applications that are an API.
 
 ---
 
-Previous: [Server settings](server.md) · Next: [Rules](rules.md)
+Previous: [Server settings](server.md) · Next: [What your application knows about a visitor](visitor-information.md)

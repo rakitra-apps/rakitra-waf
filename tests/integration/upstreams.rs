@@ -95,7 +95,22 @@ fn only_trusted_proxies_can_name_the_client() {
         untrusted.contains("x-forwarded-proto: http\r\n"),
         "{untrusted}"
     );
-    assert!(!(trusted + &untrusted).contains("6.6.6.6"));
+    // What docs/configuration/visitor-information.md promises about the other headers.
+    let others = "User-Agent: Browser/1\r\nForwarded: for=6.6.6.6\r\nX-Forwarded-Host: evil.test\r\n\
+                  X-Forwarded-Port: 6666\r\nCookie: rakitra_x=1; cart=7\r\n";
+    let passed_on = waf.get("b.test", "/", others).to_lowercase();
+    for expected in [
+        "\nhost: b.test\r\n",
+        "x-forwarded-host: b.test\r\n",
+        "user-agent: browser/1\r\n",
+        "cookie: cart=7\r\n",
+    ] {
+        assert!(passed_on.contains(expected), "{expected}: {passed_on}");
+    }
+    for removed in ["evil.test", "6666", "rakitra_x", "x-real-ip"] {
+        assert!(!passed_on.contains(removed), "{removed}: {passed_on}");
+    }
+    assert!(!(trusted + &untrusted + &passed_on).contains("6.6.6.6"));
 }
 
 const UPGRADE: &str = "GET /ws HTTP/1.1\r\nHost: a.test\r\nConnection: Upgrade\r\n\

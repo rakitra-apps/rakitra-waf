@@ -39,6 +39,8 @@ jobs:
   build:
     needs: draft
     strategy:
+      # When one processor fails, only that one has to be built again ("Re-run failed jobs").
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
@@ -63,7 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" dist/packages/*.deb dist/packages/*.rpm \
+          gh release upload --clobber "$GITHUB_REF_NAME" dist/packages/*.deb dist/packages/*.rpm \
             dist/offline/*.tar.gz dist/offline/*.json dist/apk/*.apk
       - name: Push the image of this processor
         env:
@@ -74,7 +76,8 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker build -f deploy/docker/Dockerfile --build-arg RAKITRA_WAF_RELEASE_KEY="$RELEASE_KEY" \
             --tag "$image" .
-          docker push "$image"
+          # The very first push of a new package can be denied, while GitHub is still making it.
+          docker push "$image" || { sleep 30 && docker push "$image"; }
 
   sign:
     needs: build
@@ -98,5 +101,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download "$GITHUB_REF_NAME" --dir files
+          rm -f files/SHA256SUMS*
           sh .github/scripts/sign.sh files files
-          gh release upload "$GITHUB_REF_NAME" files/SHA256SUMS files/SHA256SUMS.sigstore.json
+          gh release upload --clobber "$GITHUB_REF_NAME" files/SHA256SUMS files/SHA256SUMS.sigstore.json
