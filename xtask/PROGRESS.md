@@ -136,6 +136,8 @@ There is a new page about [what an application knows about its visitors](../docs
 
 Every fact now has one place, and other pages link to it (December 30, 2026): how fast we answer a security report in [SECURITY.md](../SECURITY.md), and what the money of sponsors is for in [SPONSORS.md](../SPONSORS.md). Two pages outside of the repository have to match it by hand. They are listed in [Releasing](../docs/development/releasing.md#make-a-release).
 
+Version 1.0.1 is being released (December 30, 2026). It has the new documentation and Rust 1.100.1, and the program works the same. `cargo xtask release-check` now also finds files that still have an older version of the program or of Rust.
+
 ## Next
 
 1. Ask someone new to install it, and repair what they stumble over.

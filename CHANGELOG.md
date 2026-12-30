@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-30
+
+Documentation and a newer Rust. The program works the same as 1.0.0.
+
 ### Added
 
 - Documentation: [what your application knows about a visitor](docs/configuration/visitor-information.md), such as the IP address, with examples for web servers and frameworks.
@@ -12,6 +16,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 ### Changed
 
 - The [security policy](SECURITY.md) gives us twice as much time to answer a report.
+- Built with Rust 1.100.1.
+- `cargo xtask release-check` also finds files that have another version of the program or of Rust.
+
+### Fixed
+
+- A release that failed halfway can run again, without cleaning up by hand.
 
 ## [1.0.0] - 2026-12-30
 
