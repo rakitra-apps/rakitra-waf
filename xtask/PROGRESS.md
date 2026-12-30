@@ -8,7 +8,7 @@ Other documents: [business requirements](BUSINESS-REQUIREMENTS.md) (what is bein
 
 Rakitra WAF is a gatekeeper for websites: it inspects every visitor and turns away the ones that are attacking.
 
-**Version 1.0.0 is released (December 30, 2026).** It is new, and has not run for a long time on real servers yet.
+**Version 1.0 is released (December 30, 2026).** It is new, and has not run for a long time on real servers yet.
 
 The whole project is now in English, and work follows [gitflow](../CONTRIBUTING.md).
 
@@ -136,7 +136,9 @@ There is a new page about [what an application knows about its visitors](../docs
 
 Every fact now has one place, and other pages link to it (December 30, 2026): how fast we answer a security report in [SECURITY.md](../SECURITY.md), and what the money of sponsors is for in [SPONSORS.md](../SPONSORS.md). Two pages outside of the repository have to match it by hand. They are listed in [Releasing](../docs/development/releasing.md#make-a-release).
 
-Version 1.0.1 is being released (December 30, 2026). It has the new documentation and Rust 1.100.1, and the program works the same. `cargo xtask release-check` now also finds files that still have an older version of the program or of Rust.
+Version [1.0.1](https://github.com/rakitra-apps/rakitra-waf/releases/tag/v1.0.1) is released (December 30, 2026). It has the new documentation and Rust 1.100.1, and the program works the same. The release workflow passed at the first attempt. The package lists on `https://waf.rakitra.app`, the image `latest`, and the Helm chart have 1.0.1, but it was not installed from there again. `cargo xtask release-check` now also finds files that still have an older version of the program or of Rust.
+
+In CI for 1.0.1, the installation test on ARM failed once, because another process on the test machine of GitHub already used port 443. It passed when it ran again. The log does not say which process it was.
 
 ## Next
 
