@@ -31,7 +31,7 @@
     "pagefind": "^1.6.0",
     "satteri": "0.11.7",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3"
   },
   "engines": {
     "node": ">=24"
