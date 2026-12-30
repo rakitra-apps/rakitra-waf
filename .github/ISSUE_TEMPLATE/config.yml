@@ -7,5 +7,5 @@ contact_links:
     url: https://github.com/rakitra-apps/rakitra-waf/discussions
     about: Ask for help, or talk about an idea that is not clear yet.
   - name: Troubleshooting
-    url: https://github.com/rakitra-apps/rakitra-waf/blob/HEAD/docs/troubleshooting.md
+    url: https://waf.rakitra.app/docs/troubleshooting/
     about: Common problems and what to do about them.

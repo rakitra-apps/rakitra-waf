@@ -1,0 +1,50 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+
+const steps = [
+  {
+    icon: "ph:eye",
+    title: "Watch first",
+    text: "A new application starts in detect mode. Attacks are recorded, and nothing is blocked.",
+    command: "rakitra-waf events list",
+    href: "/docs/installation/first-setup/",
+  },
+  {
+    icon: "ph:arrows-counter-clockwise",
+    title: "Try it on what happened",
+    text: "See what block mode would have done with the traffic of the last days.",
+    command: "rakitra-waf replay --since 7d --enforce",
+    href: "/docs/tutorial/cli/replay-and-readiness/",
+  },
+  {
+    icon: "ph:shield-check",
+    title: "Start to block",
+    text: "One command, for one application at a time. The others stay as they are.",
+    command: "rakitra-waf app mode shop block",
+    href: "/docs/tutorial/cli/applications/",
+  },
+  {
+    icon: "ph:arrow-u-up-left",
+    title: "Go back when you need to",
+    text: "Every change of the configuration is a version. Compare it, and go back to an earlier one.",
+    command: "rakitra-waf config rollback 26",
+    href: "/docs/tutorial/cli/configuration-and-history/",
+  },
+];
+---
+
+<section aria-labelledby="live" class="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+  <h2 id="live" class="landing-title max-w-2xl">Go to block mode without holding your breath</h2>
+  <p class="landing-lead max-w-2xl">A firewall that blocks your customers is worse than none. So you find that out before it happens.</p>
+  <ol class="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+    {steps.map((step) => (
+      <li class="flex flex-col border-t-2 border-primary pt-5">
+        <Icon name={step.icon} class="size-6 text-link" />
+        <h3 class="mt-4 font-semibold">{step.title}</h3>
+        <p class="mt-2 text-[0.9375rem] leading-6 text-muted-foreground">{step.text}</p>
+        <a href={step.href} class="mt-4 font-mono text-[0.8125rem] leading-6 text-link underline decoration-link/40 underline-offset-4 hover:decoration-link">{step.command}</a>
+      </li>
+    ))}
+  </ol>
+</section>

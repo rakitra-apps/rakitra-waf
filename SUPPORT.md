@@ -6,7 +6,7 @@ Rakitra WAF is made by a small team in the open. Help is free, and there is no g
 
 | Question | Read |
 |---|---|
-| How do I install it or do a task? | [Documentation](docs/README.md) |
+| How do I install it or do a task? | [Documentation](https://waf.rakitra.app/docs/) |
 | Why does something not work? | [Troubleshooting](docs/troubleshooting.md) |
 | Why was a normal request blocked? | [A normal request is blocked](docs/troubleshooting.md#a-normal-request-is-blocked) |
 | Is this a known limit? | [Known limits](docs/development/architecture.md#known-limits) |

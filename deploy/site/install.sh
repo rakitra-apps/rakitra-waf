@@ -120,7 +120,7 @@ $(rakitra-waf --version) is installed. What to do next:
 2. Create your account:
    sudo rakitra-waf init
 3. Open the panel on your own domain, or protect your first application:
-   https://github.com/rakitra-apps/rakitra-waf/blob/HEAD/docs/installation/first-setup.md
+   https://waf.rakitra.app/docs/installation/first-setup/
 EOF
 }
 

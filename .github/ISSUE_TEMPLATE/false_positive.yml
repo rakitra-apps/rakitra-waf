@@ -7,7 +7,7 @@ body:
       value: |
         **This page is public**: replace real domains, IP addresses, names, and tokens with made-up ones.
 
-        To help your visitors right now, [make an exception](https://github.com/rakitra-apps/rakitra-waf/blob/HEAD/docs/troubleshooting.md#a-normal-request-is-blocked).
+        To help your visitors right now, [make an exception](https://waf.rakitra.app/docs/troubleshooting/#a-normal-request-is-blocked).
 
         Is it the other way around, and an attack gets through? [Report it in private](https://github.com/rakitra-apps/rakitra-waf/security/advisories/new).
   - type: textarea

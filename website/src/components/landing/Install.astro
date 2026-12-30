@@ -1,0 +1,117 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+import { version } from "@/lib/site";
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import readme from "../../../../README.md?raw";
+import Command from "./Command.astro";
+
+const ways = [
+  {
+    name: "Linux",
+    text: "For amd64 and arm64. Adds a signed package repository, so that new versions come with the updates of your system.",
+    command: "curl -fsSL https://waf.rakitra.app/install.sh | sudo sh\nsudo systemctl enable --now rakitra-waf\nsudo rakitra-waf init",
+    href: "/docs/installation/first-setup/",
+    more: "What to do next",
+  },
+  {
+    name: "Docker",
+    text: "Get the Compose file and an example configuration, change the configuration, and start it.",
+    command:
+      'base=https://raw.githubusercontent.com/rakitra-apps/rakitra-waf/HEAD\ncurl -fsSL -o compose.yaml "$base/deploy/docker/compose.yaml"\ncurl -fsSL -o rakitra-waf.yaml "$base/examples/rakitra-waf.yaml"\ndocker compose up --detach',
+    href: "/docs/installation/docker/",
+    more: "What to change in the configuration",
+  },
+  {
+    name: "Kubernetes",
+    text: "A Helm chart, here as an Ingress controller. It can also run as a gateway or a sidecar.",
+    command: `helm install waf oci://ghcr.io/rakitra-apps/charts/rakitra-waf --version ${version} \\\n  --set ingressController.enabled=true`,
+    href: "/docs/installation/kubernetes/",
+    more: "Choose how it runs",
+  },
+];
+
+// The note at the top of README.md: a bold sentence, and the rest.
+const note = /> \[!IMPORTANT\]\n> \*\*(.+?)\*\* (.+)/.exec(readme);
+if (!note) throw new Error("README.md: the note at the top was not found");
+const rest = note[2]!
+  .split(/(\[[^\]]+\]\([^)]+\))/)
+  .map((part) => /^\[(.+)\]\((.+)\)$/.exec(part) ?? part);
+---
+
+<section aria-labelledby="install" class="border-t border-border bg-card">
+  <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+    <h2 id="install" class="landing-title">Install it</h2>
+    <div data-tabs class="mt-8">
+      <div role="tablist" aria-label="Where to install it" class="inline-flex gap-1 rounded-full bg-accent p-1">
+        {ways.map((way, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`tab-${i}`}
+            aria-controls={`way-${i}`}
+            aria-selected={i === 0 ? "true" : "false"}
+            tabindex={i === 0 ? 0 : -1}
+            class="h-10 rounded-full px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-selected:bg-card aria-selected:text-foreground aria-selected:shadow-sm sm:px-5"
+          >
+            {way.name}
+          </button>
+        ))}
+      </div>
+      {ways.map((way, i) => (
+        <div role="tabpanel" id={`way-${i}`} aria-labelledby={`tab-${i}`} hidden={i > 0} class="mt-6 max-w-3xl">
+          <p class="leading-7 text-muted-foreground">{way.text}</p>
+          <Command text={way.command} class="mt-4 !bg-background" />
+          <a href={way.href} class="mt-4 inline-block py-1 font-medium text-link underline decoration-link/40 underline-offset-4 hover:decoration-link">{way.more}</a>
+        </div>
+      ))}
+    </div>
+
+    <div class="mt-14 flex max-w-3xl gap-3 rounded-xl border border-border bg-background p-5">
+      <Icon name="ph:info" class="mt-0.5 size-5 shrink-0 text-link" />
+      <p class="text-[0.9375rem] leading-6 text-muted-foreground">
+        <strong class="font-semibold text-foreground">{note[1]}</strong>{" "}
+        {rest.map((part) =>
+          typeof part === "string" ? (
+            part
+          ) : (
+            <a href={`https://github.com/rakitra-apps/rakitra-waf/blob/HEAD/${part[2]}`} class="text-link underline decoration-link/40 underline-offset-4 hover:decoration-link">{part[1]}</a>
+          ),
+        )}
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { mount } from "@cloudflare/nimbus-docs/client";
+
+  mount("[data-tabs]", (root) => {
+    const tabs = [...root.querySelectorAll<HTMLElement>("[role=tab]")];
+    const controller = new AbortController();
+    const { signal } = controller;
+    const choose = (chosen: HTMLElement) => {
+      for (const tab of tabs) {
+        const on = tab === chosen;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+        document.getElementById(tab.getAttribute("aria-controls")!)!.hidden = !on;
+      }
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => choose(tab), { signal });
+      tab.addEventListener(
+        "keydown",
+        (event) => {
+          const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+          if (to === undefined) return;
+          event.preventDefault();
+          const next = tabs[(to + tabs.length) % tabs.length]!;
+          choose(next);
+          next.focus();
+        },
+        { signal },
+      );
+    });
+    return () => controller.abort();
+  });
+</script>

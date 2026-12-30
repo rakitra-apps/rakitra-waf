@@ -1,0 +1,312 @@
+---
+/**
+ * The three columns of a page of the documentation: sidebar, text, and "On this page".
+ * Laid out like Cloudflare Docs.
+ */
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import Logo from "@/components/Logo.astro";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { PageActionLinks, PageActions } from "@/components/ui/page-actions";
+import { Pagination } from "@/components/ui/pagination";
+import { ScrollToTop } from "@/components/ui/scroll-to-top";
+import { Sidebar, SidebarFilter, SidebarProductNav } from "@/components/ui/sidebar";
+import { MobileTOC, TOC } from "@/components/ui/toc";
+import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
+import type { DocsPageProps } from "@cloudflare/nimbus-docs/types";
+import BaseLayout from "./BaseLayout.astro";
+
+type Props = Pick<
+  DocsPageProps,
+  | "title" | "description" | "breadcrumbs" | "prevNext" | "markdownUrl"
+  | "socialImage" | "lastUpdated" | "editUrl" | "collection" | "entryId"
+> & {
+  sidebar: Exclude<DocsPageProps["sidebar"], false>;
+  headings: Exclude<DocsPageProps["headings"], false>;
+  /** The part of the documentation that the sidebar shows. */
+  section: { label: string; href: string };
+};
+
+const { title, description, sidebar, section, headings, breadcrumbs, prevNext, markdownUrl, socialImage, lastUpdated, editUrl, collection, entryId } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} markdownUrl={markdownUrl} socialImage={socialImage} lastUpdated={lastUpdated} collection={collection} entryId={entryId}>
+  <div class="flex min-h-screen flex-col">
+    <Header menu />
+
+    <div class="flex flex-1 lg:grid lg:grid-cols-[var(--nb-sidebar-width)_minmax(0,1fr)]">
+      {/* The text comes first in the source, so that screen readers and programs reach it before
+          the sidebar. The grid keeps the sidebar on the left. */}
+      <div class="flex min-w-0 flex-1 lg:col-start-2 lg:row-start-1">
+        <main id="main-content" tabindex="-1" transition:name="nb-content" class="min-w-0 flex-1">
+          <div class="mx-auto max-w-(--nb-content-max) px-4 pt-6 pb-12 lg:px-6">
+            <Breadcrumbs items={breadcrumbs} class="pb-2" />
+            <div data-pagefind-body>
+              <div id="_top" class="mt-6">
+                <h1
+                  class="mb-0 text-foreground [overflow-wrap:anywhere]"
+                  style="font-size:var(--nb-h1-size);line-height:var(--nb-h1-leading);font-weight:var(--nb-h1-weight);letter-spacing:var(--nb-h1-tracking)"
+                >{title}</h1>
+                <PageActions markdownUrl={markdownUrl} lastUpdated={lastUpdated} class="mt-3" />
+              </div>
+              {headings.length > 0 && (
+                <div class="sticky top-(--nb-header-height) z-20 -mx-4 mt-3 border-y border-border bg-background/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:-mx-6 lg:px-6 xl:hidden">
+                  <MobileTOC headings={headings} />
+                </div>
+              )}
+              <div class="mt-3 mb-6 h-px w-full bg-transparent xl:bg-border" role="none"></div>
+              <article class="docs-content max-w-none">
+                <slot />
+              </article>
+            </div>
+            <Pagination prevNext={prevNext} />
+            <div class="mt-10 xl:hidden">
+              <PageActionLinks editUrl={editUrl} />
+            </div>
+          </div>
+        </main>
+
+        <aside aria-label="On this page" data-nb-toc-scroll-host class="sticky top-(--nb-header-height) hidden max-h-[calc(100vh-var(--nb-header-height))] w-(--nb-toc-width) shrink-0 self-start overflow-y-auto xl:block">
+          <div class="pt-6 pr-6 pb-8 pl-8">
+            <TOC headings={headings} />
+            <div class="mt-8 border-t border-border pt-6">
+              <PageActionLinks editUrl={editUrl} />
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <aside id="desktop-sidebar" aria-label="Sidebar" data-nb-desktop-sidebar class="sticky top-(--nb-header-height) hidden h-[calc(100vh-var(--nb-header-height))] flex-col self-start border-r border-border lg:col-start-1 lg:row-start-1 lg:flex">
+        {/* One tree per page: it moves into the drawer of small screens while that is open. */}
+        <div data-nb-sidebar-tree class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <nav aria-label="Documentation" class="pb-12">
+            <div class="sticky top-0 z-10 bg-background px-4 pb-3">
+              <SidebarProductNav title={section.label} href={section.href} homeHref="/docs/" class="py-2.5" />
+              <SidebarFilter placeholder="Filter sidebar" class="mb-0" />
+            </div>
+            <div class="px-4 pt-2">
+              <Sidebar items={sidebar} persist />
+            </div>
+          </nav>
+        </div>
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-background to-transparent"></div>
+      </aside>
+
+      {/* Opens the groups and restores the scroll before the sidebar's own module loads. The
+          attribute keeps Astro from bundling it. */}
+      <script is:inline aria-hidden="true">
+      (function () {
+        function centerActive(sidebar, active) {
+          const sr = sidebar.getBoundingClientRect();
+          const ar = active.getBoundingClientRect();
+          sidebar.scrollTop += ar.top - sr.top - sr.height / 2 + ar.height / 2;
+        }
+
+        function setGroupOpen(group, open) {
+          group.open = open;
+        }
+
+        function restore() {
+          try {
+            const sidebar = document.querySelector("[data-nb-sidebar-tree]");
+            if (!sidebar) return;
+            const content = sidebar.querySelector("[data-nb-sidebar]");
+            if (!content) return;
+
+            // State saved for a different sidebar is ignored entirely.
+            const raw = JSON.parse(sessionStorage.getItem("sidebar-state") || "null");
+            const state = raw && content.dataset.nbSidebarHash === raw.hash ? raw : null;
+            if (state) {
+              const groups = content.querySelectorAll("details");
+              for (let i = 0; i < groups.length; i++) {
+                if (typeof state.open[i] === "boolean") {
+                  setGroupOpen(groups[i], state.open[i]);
+                }
+              }
+            }
+
+            const active = sidebar.querySelector("[aria-current='page']");
+            if (active) {
+              let d = active.closest("details");
+              while (d) {
+                setGroupOpen(d, true);
+                d = d.parentElement && d.parentElement.closest("details");
+              }
+            }
+
+            // Scroll only applies while the tree is visible (the rail
+            // on desktop); the drawer restores it again when it opens.
+            if (sidebar.clientHeight === 0) return;
+            if (state && typeof state.scroll === "number") {
+              sidebar.scrollTop = state.scroll;
+              if (active) {
+                const sr = sidebar.getBoundingClientRect();
+                const ar = active.getBoundingClientRect();
+                if (ar.top < sr.top || ar.bottom > sr.bottom) centerActive(sidebar, active);
+              }
+            } else if (active) {
+              centerActive(sidebar, active);
+            }
+          } catch (_) {}
+        }
+
+        restore();
+        if (!window.__nbSidebarRestoreBound) {
+          window.__nbSidebarRestoreBound = true;
+          document.addEventListener("astro:after-swap", restore);
+        }
+      })();
+      </script>
+    </div>
+    <Footer />
+  </div>
+
+  {/* The sidebar of small screens. A native <dialog> keeps the focus inside and closes on Escape. */}
+  <dialog
+    data-mobile-sidebar
+    data-state="closed"
+    class="group fixed inset-0 m-0 h-full max-h-full w-full max-w-full border-0 bg-transparent p-0 transition-[background-color] duration-250 ease-out data-[state=open]:bg-black/40 motion-reduce:transition-none [&::backdrop]:bg-transparent"
+    aria-label="Site navigation"
+  >
+    <div data-mobile-sidebar-panel class="flex h-full w-full -translate-x-full flex-col bg-background shadow-lg transition-transform duration-250 ease-out group-data-[state=open]:translate-x-0 motion-reduce:transition-none">
+      <div class="flex items-center justify-between border-b border-border px-4 py-3">
+        <Logo />
+        <button data-close-sidebar type="button" class="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground" aria-label="Close sidebar">
+          <Icon name="ph:x" class="h-5 w-5" />
+        </button>
+      </div>
+      <div data-nb-sidebar-drawer-slot class="flex min-h-0 flex-1 flex-col"></div>
+    </div>
+  </dialog>
+
+  <ScrollToTop />
+
+  <script>
+    import { mount, lockScroll, unlockScroll, generateId } from "@cloudflare/nimbus-docs/client";
+
+    const CLOSE_DURATION_MS = 250;
+    const DESKTOP_QUERY = "(min-width: 64rem)";
+
+    // mount() re-binds on every astro:page-load and tears down on
+    // astro:before-swap, so the hamburger survives client-side navigation.
+    mount("[data-mobile-sidebar]", (root) => {
+      const trigger = document.querySelector<HTMLElement>("[data-menu-btn]");
+      if (!(root instanceof HTMLDialogElement) || !trigger) return () => {};
+      const dialog = root;
+
+      const controller = new AbortController();
+      const { signal } = controller;
+      let closeTimer: ReturnType<typeof setTimeout> | undefined;
+
+      const prefersReducedMotion = () =>
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if (!dialog.id) dialog.id = generateId("nb-mobile-sidebar");
+      trigger.setAttribute("aria-controls", dialog.id);
+      trigger.setAttribute("aria-expanded", "false");
+      if (!trigger.hasAttribute("aria-haspopup")) trigger.setAttribute("aria-haspopup", "dialog");
+
+      const clearTimer = () => {
+        if (closeTimer) {
+          clearTimeout(closeTimer);
+          closeTimer = undefined;
+        }
+      };
+
+      // One tree per page: the drawer borrows the rail's tree node while it
+      // is open and returns it on close, so markup renders once and open
+      // groups, the filter, and scroll state stay with the reader. The
+      // sidebar script restores the scroll whenever the tree is revealed.
+      const tree = document.querySelector<HTMLElement>("[data-nb-sidebar-tree]");
+      const rail = tree?.parentElement ?? null;
+      const drawerSlot = dialog.querySelector<HTMLElement>("[data-nb-sidebar-drawer-slot]");
+      const moveTreeToDrawer = () => {
+        if (tree && drawerSlot && tree.parentElement !== drawerSlot) drawerSlot.append(tree);
+      };
+      const moveTreeToRail = () => {
+        if (tree && rail && tree.parentElement !== rail) rail.prepend(tree);
+      };
+
+      const openSidebar = () => {
+        clearTimer();
+        if (dialog.open) {
+          // Reclaim a drawer caught mid-slide-out rather than stranding it open.
+          if (dialog.dataset.state === "closing") dialog.dataset.state = "open";
+          return;
+        }
+
+        moveTreeToDrawer();
+        dialog.showModal();
+        dialog.dataset.state = "closed";
+        lockScroll();
+        trigger.setAttribute("aria-expanded", "true");
+
+        // Flush the closed transform, then open in the same tick so the slide
+        // starts on the next frame (a double rAF delays it by two frames).
+        void dialog.offsetWidth;
+        dialog.dataset.state = "open";
+
+        dialog.querySelector<HTMLElement>("[data-close-sidebar]")?.focus({ preventScroll: true });
+      };
+
+      // Immediate close (no slide-out): reduced motion, or the viewport reaching desktop.
+      const closeNow = () => {
+        if (!dialog.open) return;
+        clearTimer();
+        dialog.close();
+      };
+
+      const closeSidebar = () => {
+        if (!dialog.open || dialog.dataset.state === "closing") return;
+        if (prefersReducedMotion()) {
+          closeNow();
+          return;
+        }
+        dialog.dataset.state = "closing";
+        closeTimer = setTimeout(() => dialog.close(), CLOSE_DURATION_MS);
+      };
+
+      trigger.addEventListener("click", openSidebar, { signal });
+
+      dialog.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        closeSidebar();
+      }, { signal });
+
+      // Fires for Escape, close button, backdrop, and closeNow() — cleanup in one place.
+      dialog.addEventListener("close", () => {
+        clearTimer();
+        dialog.dataset.state = "closed";
+        moveTreeToRail();
+        unlockScroll();
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.focus();
+      }, { signal });
+
+      dialog.querySelectorAll<HTMLElement>("[data-close-sidebar]")
+        .forEach((el) => el.addEventListener("click", closeSidebar, { signal }));
+
+      dialog.addEventListener("click", (e) => {
+        if (e.target === dialog) closeSidebar();
+      }, { signal });
+
+      // The hamburger is hidden past the desktop breakpoint; dismiss an open
+      // drawer so it can't strand focus once its trigger disappears.
+      const mql = window.matchMedia(DESKTOP_QUERY);
+      mql.addEventListener("change", (event) => {
+        if (event.matches) closeNow();
+      }, { signal });
+      if (mql.matches) closeNow();
+
+      return () => {
+        controller.abort();
+        clearTimer();
+        moveTreeToRail();
+        trigger.setAttribute("aria-expanded", "false");
+        // A swap while open never fires `close`; balance the scroll lock.
+        if (dialog.open) unlockScroll();
+      };
+    });
+  </script>
+
+</BaseLayout>
