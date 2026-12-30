@@ -4,6 +4,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Changed
+
+- The web panel, the CLI, and the TUI for other computers now use the same port as your applications: `https://waf.example.com` instead of `https://waf.example.com:9443`. `panel open` and `panel close` work at once, without a restart. A panel that is already open on port 9443 stays there until you run `panel open` with `--listen 0.0.0.0:443`.
+- Someone whose address is not in `--allow` now sees a page with that address, instead of nothing.
+
+### Fixed
+
+- `rakitra-waf init` shows a QR code that can be scanned. In some terminals it was cut into pieces.
+
 ## [1.0.2] - 2026-12-30
 
 A website with the documentation, and a better page for visitors who were blocked.

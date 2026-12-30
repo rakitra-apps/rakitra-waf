@@ -84,7 +84,7 @@ pub enum Command {
     Login(LoginArgs),
     /// End a session on another server
     Logout {
-        /// Server address, e.g. https://waf.example.com:9443
+        /// Server address, e.g. https://waf.example.com
         server: String,
     },
     /// Create the first admin account

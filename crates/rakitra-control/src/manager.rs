@@ -119,6 +119,8 @@ pub trait DataPlane: Send + Sync + 'static {
     fn unlock(&self, id: u64) -> bool;
     /// What was learned about the API of an application, as an OpenAPI document.
     fn schema(&self, app: &str) -> Option<serde_json::Value>;
+    /// Uses a certificate and its key, both PEM, for the panel at the address of the proxy.
+    fn set_panel_certificate(&self, chain: &[u8], key: &[u8]) -> Result<(), String>;
 }
 
 pub struct Manager {
@@ -424,7 +426,13 @@ impl Manager {
         if old.proxy.listen != now.proxy.listen || old.proxy.listen_tls != now.proxy.listen_tls {
             warnings.push("proxy address changes take effect after a restart".into());
         }
-        if old.admin != now.admin {
+        // Behind the proxy, the panel opens and closes at once.
+        let bound = |config: &Config| {
+            let mut admin = config.admin.clone();
+            admin.remote = admin.remote.filter(|_| config.shared_panel().is_none());
+            admin
+        };
+        if bound(old) != bound(now) {
             warnings.push("changes to the admin section take effect after a restart".into());
         }
         if old.storage.path != now.storage.path {

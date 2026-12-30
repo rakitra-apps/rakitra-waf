@@ -12,8 +12,6 @@ use crate::integrations::Agreed;
 use crate::manage::change;
 use crate::{Server, ask, print};
 
-const LISTEN: &str = "0.0.0.0:9443";
-
 #[derive(Debug, Subcommand)]
 pub enum PanelCommand {
     /// Show how the panel can be opened from other computers
@@ -32,7 +30,7 @@ pub enum PanelCommand {
         /// Let every address connect
         #[arg(long, conflicts_with = "allow")]
         allow_everyone: bool,
-        /// IP and port. If empty, keeps the current one, or 0.0.0.0:9443
+        /// IP and port. If empty, keeps the current one, or uses the HTTPS address of the proxy
         #[arg(long)]
         listen: Option<String>,
         /// Accept the Let's Encrypt terms of service. Needed once per server
@@ -84,7 +82,7 @@ pub fn panel(command: &PanelCommand) -> Result<bool> {
             };
             let request = RemoteChange {
                 enabled: true,
-                listen: (listen.clone().or(old_listen)).unwrap_or_else(|| LISTEN.into()),
+                listen: listen.clone().or(old_listen).unwrap_or_default(),
                 names: names.clone(),
                 allow: match (allow_everyone, allow.is_empty()) {
                     (true, _) => Vec::new(),

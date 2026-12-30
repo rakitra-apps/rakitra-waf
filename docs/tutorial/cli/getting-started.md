@@ -37,14 +37,14 @@ On the server itself, commands use a Unix socket, `/run/rakitra-waf/admin.sock`.
 From another computer, use the address of the panel. This only works after [remote access](../../configuration/server.md#remote-access) is on. You sign in once with [`login`](#login), then add `--server` to each command:
 
 ```sh
-rakitra-waf login https://waf.example.com:9443
-rakitra-waf app list --server https://waf.example.com:9443
+rakitra-waf login https://waf.example.com
+rakitra-waf app list --server https://waf.example.com
 ```
 
 To leave out `--server`, set it for your terminal:
 
 ```sh
-export RAKITRA_WAF_SERVER=https://waf.example.com:9443
+export RAKITRA_WAF_SERVER=https://waf.example.com
 rakitra-waf app list
 ```
 
@@ -164,7 +164,7 @@ fi
 3. Use `--yes` for changes and `--json` for data.
 
 ```sh
-export RAKITRA_WAF_SERVER=https://waf.example.com:9443
+export RAKITRA_WAF_SERVER=https://waf.example.com
 export RAKITRA_WAF_TOKEN=$(cat /run/secrets/rakitra-token)
 rakitra-waf access add 203.0.113.9 --reason "Reported by the mail server" --expires 24h --yes
 ```
@@ -236,6 +236,8 @@ and they will not be shown again:
   ...
 ```
 
+If the QR code looks broken, make the window larger and run the command again. From about 90 columns and 51 lines it is drawn in a way that works with every font. You can also type the key into the app.
+
 Keep the recovery codes away from your phone, for example in a password manager or on paper.
 
 To choose the password in a browser instead, ask for a token and open the `/setup` page of the panel:
@@ -260,13 +262,13 @@ rakitra-waf login [OPTIONS] <SERVER>
 
 | Argument or option | Default | Meaning |
 |---|---|---|
-| `<SERVER>` | required | Server address, e.g. https://waf.example.com:9443. |
+| `<SERVER>` | required | Server address, e.g. https://waf.example.com. |
 
 `--fingerprint` is the SHA-256 fingerprint of the certificate of that server. `rakitra-waf doctor` on the server shows it.
 
 ```console
-$ rakitra-waf login https://waf.example.com:9443
-The certificate of https://waf.example.com:9443 is not known yet: self-signed certificate.
+$ rakitra-waf login https://waf.example.com
+The certificate of https://waf.example.com is not known yet: self-signed certificate.
 SHA-256 fingerprint:
 
   4f1c0a...
@@ -276,8 +278,8 @@ Exactly the same? Type yes to trust it: yes
 Email: alex@example.com
 Password:
 6-digit code, or a recovery code: 365222
-Signed in to https://waf.example.com:9443. The session ends after 12 hours, or 1 hour of inactivity.
-Use it with --server https://waf.example.com:9443, for example: rakitra-waf status --server https://waf.example.com:9443
+Signed in to https://waf.example.com. The session ends after 12 hours, or 1 hour of inactivity.
+Use it with --server https://waf.example.com, for example: rakitra-waf status --server https://waf.example.com
 ```
 
 The question about the certificate only comes the first time, and only when your computer does not trust the certificate already. Compare the whole fingerprint. If the certificate changes later, the CLI refuses to connect and says so. Ask the admin of the server before you accept the new one.
@@ -294,11 +296,11 @@ rakitra-waf logout [OPTIONS] <SERVER>
 
 | Argument or option | Default | Meaning |
 |---|---|---|
-| `<SERVER>` | required | Server address, e.g. https://waf.example.com:9443. |
+| `<SERVER>` | required | Server address, e.g. https://waf.example.com. |
 
 ```console
-$ rakitra-waf logout https://waf.example.com:9443
-The session on https://waf.example.com:9443 has ended.
+$ rakitra-waf logout https://waf.example.com
+The session on https://waf.example.com has ended.
 ```
 
 If the server cannot be reached, the session is still removed from your computer. On the server it ends by itself.
@@ -316,7 +318,7 @@ rakitra-waf panel open [OPTIONS] <NAMES>...
 | `<NAMES>...` | required | Domains that point to this server. An IP address works too, but then without Let's Encrypt |
 | `--allow <ALLOW>` | the current ones | IP or network that may connect. Can be used more than once |
 | `--allow-everyone` | off | Let every address connect |
-| `--listen <LISTEN>` | the current one, or `0.0.0.0:9443` | IP and port |
+| `--listen <LISTEN>` | the current one, or the first of `proxy.listen_tls` | IP and port. Without `proxy.listen_tls`, or with an IP address as name, it is `0.0.0.0:9443` |
 | `--accept-terms` | off | Accept the terms of Let's Encrypt. Needed once per server |
 | `--email <EMAIL>` | empty | Email address for Let's Encrypt |
 | `--own-certificate` | off | Do not use Let's Encrypt. The server makes a certificate, or keeps the one that is in the configuration. Browsers warn about the first kind |
@@ -325,10 +327,11 @@ It also has the [common options](#common-options) and [asks before it changes so
 
 ```sh
 sudo rakitra-waf panel open waf.example.com --accept-terms --allow 203.0.113.7
-sudo systemctl restart rakitra-waf
 ```
 
-Without `--allow`, everyone on the internet can try to sign in. The panel opens after the restart.
+`--allow` takes the address you visit from, not the one of the server. Without it, everyone on the internet can try to sign in.
+
+The panel opens at once. Only with an address of its own, such as `0.0.0.0:9443`, it needs a restart, and that port has to be open in the firewall. To move a panel from there to the usual HTTPS port, add `--listen 0.0.0.0:443`, and restart once to close the old port.
 
 ## panel status
 
@@ -344,7 +347,6 @@ Closes the panel for other computers. An SSH tunnel still works.
 
 ```sh
 sudo rakitra-waf panel close
-sudo systemctl restart rakitra-waf
 ```
 
 ## tui
@@ -359,7 +361,7 @@ It has no options of its own.
 
 ```sh
 rakitra-waf tui
-rakitra-waf tui --server https://waf.example.com:9443
+rakitra-waf tui --server https://waf.example.com
 ```
 
 ## run

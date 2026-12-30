@@ -61,6 +61,8 @@ pub struct RemoteAccess {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct RemoteChange {
     pub enabled: bool,
+    /// IP and port. When it is empty, the address where the proxy accepts HTTPS, or
+    /// `0.0.0.0:9443` when there is none or a name is an IP.
     pub listen: String,
     /// Domains or IPs that people use to open the panel.
     pub names: Vec<String>,

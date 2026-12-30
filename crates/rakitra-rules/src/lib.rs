@@ -32,7 +32,7 @@ pub use bot::{
     ChallengeWhen, Difficulty, DynamicConfig, GateConfig, GateKind, WaitingRoomConfig,
 };
 pub use compare::loosened;
-pub use compile::{Additions, App, AppAccess, AppException, Snapshot, rule_set_notes};
+pub use compile::{Additions, App, AppAccess, AppException, Panel, Snapshot, rule_set_notes};
 pub use config::{
     AcmeConfig, AdminConfig, AppConfig, BackupConfig, BackupSchedule, Balance, ClientIpConfig,
     Config, DetectorName, GeoIpConfig, HealthCheckConfig, LoggingConfig, LoginConfig, ModeName,

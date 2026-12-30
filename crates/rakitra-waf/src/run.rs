@@ -62,10 +62,11 @@ pub fn run(path: &Path) -> Result<()> {
         .iter()
         .chain(&config.proxy.listen_tls)
         .filter(|_| !controller);
-    for address in traffic
-        .chain(&panel)
-        .chain(config.admin.remote.as_ref().map(|remote| &remote.listen))
-    {
+    for address in traffic.chain(&panel).chain(
+        (config.admin.remote.as_ref())
+            .filter(|_| config.shared_panel().is_none())
+            .map(|remote| &remote.listen),
+    ) {
         rakitra_proxy::check_address(*address)
             .with_context(|| format!("port {} ({address}) cannot be used", address.port()))?;
     }
@@ -153,6 +154,10 @@ impl DataPlane for Headless {
     fn schema(&self, _app: &str) -> Option<serde_json::Value> {
         None
     }
+
+    fn set_panel_certificate(&self, _chain: &[u8], _key: &[u8]) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 fn describe_snapshot(snapshot: &Snapshot) -> Vec<App> {
@@ -201,6 +206,10 @@ impl DataPlane for Proxy {
 
     fn schema(&self, app: &str) -> Option<serde_json::Value> {
         self.0.schema(app)
+    }
+
+    fn set_panel_certificate(&self, chain: &[u8], key: &[u8]) -> Result<(), String> {
+        self.0.set_panel_certificate(chain, key)
     }
 }
 
@@ -299,6 +308,13 @@ impl BackgroundService for Control {
                     rakitra_control::serve_remote(&self.config, &self.api, shutdown.clone()).await;
                 if let Err(error) = served {
                     tracing::error!(error, "remote access unavailable");
+                }
+            },
+            async {
+                let served =
+                    rakitra_control::serve_shared(&self.config, &self.api, shutdown.clone()).await;
+                if let Err(error) = served {
+                    tracing::error!(error, "remote access through the proxy unavailable");
                 }
             }
         );

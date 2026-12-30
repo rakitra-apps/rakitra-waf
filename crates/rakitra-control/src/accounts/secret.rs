@@ -4,7 +4,7 @@
 use argon2::Argon2;
 use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
-use qrcode::{Color, QrCode};
+use qrcode::{Color, EcLevel, QrCode};
 use rakitra_client::Authenticator;
 use sha2::{Digest, Sha256};
 use tokio::sync::Semaphore;
@@ -155,7 +155,8 @@ pub(super) fn authenticator(secret: &[u8], email: &str) -> Result<Authenticator,
         issuer = escape(ISSUER),
         account = escape(email),
     );
-    let code = QrCode::new(&uri).map_err(unavailable)?;
+    // A screen has no scratches, and fewer squares are easier to show and to scan.
+    let code = QrCode::with_error_correction_level(&uri, EcLevel::L).map_err(unavailable)?;
     let width = code.width();
     let qr = code
         .into_colors()

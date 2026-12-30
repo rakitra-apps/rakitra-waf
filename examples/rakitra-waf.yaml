@@ -20,8 +20,10 @@ admin:
   listen: 127.0.0.1:9180
   # Panel, CLI, and TUI from other computers, always over TLS. Closed without this section.
   # remote:
-  #   listen: 0.0.0.0:9443
-  #   # Domain or IP used to open it. Other names are refused.
+  #   # The same address as in proxy.listen_tls needs no other port. Another one is only for
+  #   # the panel.
+  #   listen: 0.0.0.0:8443
+  #   # Domain used to open it, not one of an application. Other names are refused.
   #   names: [waf.example.com]
   #   # Recommended: only these addresses can connect.
   #   allow: [203.0.113.0/24]

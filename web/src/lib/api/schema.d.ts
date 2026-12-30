@@ -3838,6 +3838,10 @@ export interface components {
             /** @description Only show what would change. */
             dry_run?: boolean;
             enabled: boolean;
+            /**
+             * @description IP and port. When it is empty, the address where the proxy accepts HTTPS, or
+             *     `0.0.0.0:9443` when there is none or a name is an IP.
+             */
             listen: string;
             /** @description Domains or IPs that people use to open the panel. */
             names: string[];

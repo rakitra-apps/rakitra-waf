@@ -39,7 +39,7 @@ admin:
 | `listen` | `127.0.0.1:9180` | Address of the web panel. Only addresses of the server itself are allowed |
 | `remote` | absent | Access from other computers, see below |
 
-A change here needs a restart.
+A change here needs a restart, except for `remote` at the address of the proxy.
 
 ### Remote access
 
@@ -48,15 +48,15 @@ Opens the panel, the CLI, and the TUI for other computers. It always uses HTTPS,
 ```yaml
 admin:
   remote:
-    listen: 0.0.0.0:9443
+    listen: 0.0.0.0:443
     names: [waf.example.com]
     allow: [203.0.113.0/24]
 ```
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `remote.listen` | required | Address and port |
-| `remote.names` | required | Domains or IP addresses that you use to open it, without a port. Other names are refused |
+| `remote.listen` | required | Address and port. When it is also in `proxy.listen_tls`, the proxy recognizes the panel by its domain, and no other port has to be open. Any other address is only for the panel |
+| `remote.names` | required | Domains that you use to open it, without a port. Other names are refused. They must not belong to an application. An IP address only works with a `listen` of its own |
 | `remote.allow` | `[]` | Addresses that may connect. Everyone when it is empty |
 | `remote.acme` | `false` | Get and renew a certificate from Let's Encrypt. Needs [`acme`](#acme), full domains in `names`, and port 80 |
 | `remote.certificate` | absent | PEM file with a certificate and its intermediates |
@@ -65,9 +65,10 @@ admin:
 The command [`panel open`](../tutorial/cli/getting-started.md#panel-open) writes this section for you. To set it up by hand:
 
 1. Add the section and put the address of your office or VPN in `allow`. Without it, everyone on the internet can try to sign in, and can delay your account by entering wrong passwords.
-2. Restart: `sudo systemctl restart rakitra-waf`
-3. Open the port in the firewall of the server.
-4. Open `https://waf.example.com:9443`.
+2. Reload: `sudo rakitra-waf reload`
+3. Open `https://waf.example.com`.
+
+With an address that is only for the panel, such as `0.0.0.0:9443`, restart instead (`sudo systemctl restart rakitra-waf`), open that port in the firewall of the server, and add it to the address: `https://waf.example.com:9443`. Then addresses that are not in `allow` get no answer at all. At the address of the proxy they see a short page with their own address.
 
 Without `acme`, `certificate`, and `key`, the server makes its own certificate. The browser warns about it, because nobody has confirmed it. `sudo rakitra-waf doctor` on the server shows its fingerprint, so you can compare it with the one in the browser. To avoid the warning, set `acme: true`, or use a certificate that another tool renews. The server notices a renewed file by itself.
 

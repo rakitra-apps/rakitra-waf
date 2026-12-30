@@ -4,7 +4,7 @@ use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, PoisonError};
 use std::time::Duration;
 
-use arc_swap::ArcSwap;
+use arc_swap::{ArcSwap, ArcSwapOption};
 use async_trait::async_trait;
 use bytes::{Bytes, BytesMut};
 use http::{HeaderMap, StatusCode, header};
@@ -21,7 +21,7 @@ use rakitra_engine::{
     Action, Client, EngineError, Hit, Location, Mode, Request, Response, Source, Verdict,
 };
 use rakitra_rules::{
-    AppConfig, BotAction, ChallengeWhen, GateKind, ModeName, OnEngineError, Snapshot,
+    AppConfig, BotAction, ChallengeWhen, GateKind, ModeName, OnEngineError, Panel, Snapshot,
 };
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::time::Instant;
@@ -33,7 +33,7 @@ use crate::observer::{Finished, Observation, Observer};
 use crate::pool::{EndpointStatus, Lease};
 use crate::shield::{self, Reply, Shield, Who, binding, cookie, set_cookie};
 use crate::state::{AppRef, State, StateError};
-use crate::tls::ServerName;
+use crate::tls::{Certificate, ServerName};
 use crate::{block_page, client_ip, framing, pages};
 
 /// Upstream connections tried for one request before giving up.
@@ -44,6 +44,9 @@ const IDLE_SECONDS: u64 = 60;
 const BODY_SILENCE: Duration = Duration::from_secs(30);
 /// Pingora repeats request bodies up to this size.
 const REPLAY_BYTES: usize = 64 * 1024;
+/// Tells the control plane which address a request for the panel came from. What a visitor sends
+/// under this name is replaced.
+pub const PANEL_CLIENT_HEADER: &str = "x-rakitra-waf-client";
 const HSTS: &str = "max-age=31536000";
 /// Largest form that the pages of this server send.
 const FORM_BYTES: usize = 16 * 1024;
@@ -67,6 +70,8 @@ pub struct Gateway {
     shield: Arc<Shield>,
     /// And what was learned about the APIs.
     pub(crate) learned: Arc<Learned>,
+    /// Certificate of the panel. The control plane takes care of it.
+    panel: Arc<ArcSwapOption<Certificate>>,
 }
 
 /// State of one application, for display.
@@ -104,6 +109,7 @@ impl Gateway {
                 observer,
                 limiter: Arc::default(),
                 learned: Arc::default(),
+                panel: Arc::default(),
                 shield: Arc::new(
                     Shield::new(Arc::new(LoginGuard::default())).map_err(StateError::General)?,
                 ),
@@ -169,6 +175,17 @@ impl Gateway {
         self.state().geo.origin(ip)
     }
 
+    /// Uses a certificate and its key, both PEM, for the panel.
+    pub fn set_panel_certificate(&self, chain: &[u8], key: &[u8]) -> Result<(), String> {
+        let certificate = Certificate::from_pem(chain, key)?;
+        self.panel.store(Some(Arc::new(certificate)));
+        Ok(())
+    }
+
+    pub(crate) fn panel_certificate(&self) -> Option<Arc<Certificate>> {
+        self.panel.load_full()
+    }
+
     pub(crate) fn state(&self) -> Arc<State> {
         self.state.load_full()
     }
@@ -187,6 +204,8 @@ pub struct Context {
     state: Arc<State>,
     started: Instant,
     app: Option<usize>,
+    /// The socket of the panel, for a request that goes there. It has no application.
+    panel: Option<std::path::PathBuf>,
     client: Option<IpAddr>,
     https: bool,
     host: String,
@@ -592,6 +611,53 @@ impl Gateway {
         ctx.challenge_if_flagged = if_flagged;
         ctx.watched = watched;
         ctx.spent_token = spent;
+    }
+
+    /// Lets a request through to the panel, which signs people in itself. `own_name` says whether
+    /// the connection was opened for the panel, and is absent without TLS. Returns whether the
+    /// request was answered.
+    async fn admit_to_panel(
+        &self,
+        session: &mut Session,
+        ctx: &mut Context,
+        panel: &Panel,
+        own_name: Option<bool>,
+    ) -> Result<bool> {
+        if own_name == Some(false) {
+            return refuse(session, 421).await;
+        }
+        let Some(ip) = ctx.client.map(|ip| ip.to_canonical()) else {
+            return refuse(session, 403).await;
+        };
+        ctx.client = Some(ip);
+        if !panel.admits(ip) {
+            tracing::info!(target: "rakitra_waf::panel", client = %ip,
+                "not in admin.remote.allow");
+            // Without the address, people cannot find out why they are not let in.
+            let text = format!(
+                "Your address {ip} may not open this panel.\n\
+                 An admin can add it to admin.remote.allow on the server.\n"
+            );
+            let kind = "text/plain; charset=utf-8";
+            let status = StatusCode::FORBIDDEN;
+            return respond(session, status, kind, text.into(), None, None).await;
+        }
+        if own_name.is_none() {
+            let port = ctx.state.snapshot.https_port;
+            let target = https_location(&ctx.host, port, session.req_header().raw_path());
+            let Some(target) = target else {
+                return refuse(session, 400).await;
+            };
+            let status = StatusCode::TEMPORARY_REDIRECT;
+            let kind = "text/plain";
+            return respond(session, status, kind, Bytes::new(), Some(target), None).await;
+        }
+        let header = session.req_header_mut();
+        header.remove_header(&header::UPGRADE);
+        header.remove_header("HTTP2-Settings");
+        ctx.https = true;
+        ctx.panel = Some(panel.socket.clone());
+        Ok(false)
     }
 
     /// Answers the forms of the pages that this server shows.
@@ -1093,6 +1159,7 @@ impl ProxyHttp for Gateway {
             state: self.state(),
             started: Instant::now(),
             app: None,
+            panel: None,
             client: None,
             https: false,
             host: String::new(),
@@ -1173,6 +1240,15 @@ impl ProxyHttp for Gateway {
                 None,
             )
             .await;
+        }
+
+        if let Some(panel) = state.snapshot.panel(host) {
+            let own_name = secure.map(|digest| {
+                let name = digest.extension.get::<ServerName>();
+                name.and_then(|name| name.0.as_deref())
+                    .is_some_and(|name| state.snapshot.panel(name).is_some())
+            });
+            return self.admit_to_panel(session, ctx, panel, own_name).await;
         }
 
         let index = state.snapshot.find(host);
@@ -1394,6 +1470,10 @@ impl ProxyHttp for Gateway {
         _session: &mut Session,
         ctx: &mut Context,
     ) -> Result<Box<HttpPeer>> {
+        if let Some(socket) = &ctx.panel {
+            let path = socket.to_string_lossy();
+            return Ok(Box::new(HttpPeer::new_uds(&path, false, String::new())?));
+        }
         ctx.lease = None;
         if let Body::Held(held) = &mut ctx.body {
             // After a failed attempt, Pingora repeats the body from its beginning.
@@ -1442,6 +1522,9 @@ impl ProxyHttp for Gateway {
         upstream: &mut RequestHeader,
         ctx: &mut Context,
     ) -> Result<()> {
+        if ctx.panel.is_some() {
+            upstream.insert_header(PANEL_CLIENT_HEADER, show(ctx.client))?;
+        }
         let Some(app) = ctx.app() else { return Ok(()) };
         let untrusted: Vec<_> = upstream
             .headers
@@ -1745,8 +1828,8 @@ fn show(ip: Option<IpAddr>) -> String {
     ip.map(|ip| ip.to_string()).unwrap_or_default()
 }
 
-/// Address of the same page over HTTPS. `host` belongs to a configured application, so this
-/// cannot be used to send visitors elsewhere.
+/// Address of the same page over HTTPS. `host` belongs to a configured application or the panel,
+/// so this cannot be used to send visitors elsewhere.
 fn https_location(host: &str, port: u16, target: &[u8]) -> Option<String> {
     let target = std::str::from_utf8(target).ok()?;
     if !target.starts_with('/') {

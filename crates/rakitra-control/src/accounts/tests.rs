@@ -57,6 +57,10 @@ impl DataPlane for Plane {
         Origin::default()
     }
 
+    fn set_panel_certificate(&self, _: &[u8], _: &[u8]) -> Result<(), String> {
+        Ok(())
+    }
+
     fn locks(&self) -> Vec<rakitra_proxy::Locked> {
         Vec::new()
     }

@@ -55,7 +55,7 @@ use accounts::Accounts;
 use api::{Answer, Problem};
 pub use feeds::{load_feeds, sign_patches};
 pub use manager::{DataPlane, Manager, Refusal, Saved, saved_bundle};
-use rakitra_rules::{Config, RemoteConfig};
+use rakitra_rules::{ClusterRole, Config};
 pub use socket::{SocketError, bind_socket};
 use store::Audit;
 pub use store::{Recorder, Store, StoreError};
@@ -295,12 +295,12 @@ impl Api {
     }
 
     /// For other computers, over TLS. With the pages of the web panel unless it is switched off.
-    fn remote(&self, remote: &RemoteConfig, web_ui: bool) -> Router {
+    fn remote(&self, hosts: panel::Hosts, web_ui: bool) -> Router {
         let mut router = self.identified(true);
         if web_ui {
             router = panel::add_to(router);
         }
-        panel::guarded(router, panel::Hosts::Named(remote.names.clone()))
+        panel::guarded(router, hosts)
     }
 
     fn identified(&self, tls: bool) -> Router {
@@ -645,7 +645,7 @@ pub async fn serve_panel(
 }
 
 /// Serves the API and the panel to other computers until `shutdown` becomes true. Returns at once
-/// when the configuration does not ask for it.
+/// when the configuration does not ask for it, or when that goes through the proxy.
 pub async fn serve_remote(
     config: &Config,
     api: &Api,
@@ -654,9 +654,41 @@ pub async fn serve_remote(
     let Some(remote) = &config.admin.remote else {
         return Ok(());
     };
-    let router = api.remote(remote, config.admin.web_ui);
+    if config.shared_panel().is_some() {
+        return Ok(());
+    }
+    let hosts = panel::Hosts::Named(remote.names.clone());
+    let router = api.remote(hosts, config.admin.web_ui);
     let router = router.layer(Extension(shutdown.clone()));
     remote::serve(config, remote, router, shutdown).await
+}
+
+/// Answers requests for the panel that the proxy passes on, until `shutdown` becomes true. It
+/// always waits for them, so that the panel can be opened and closed without a restart.
+pub async fn serve_shared(
+    config: &Config,
+    api: &Api,
+    shutdown: watch::Receiver<bool>,
+) -> Result<(), String> {
+    let role = config.cluster.as_ref().map(|cluster| cluster.role);
+    if role == Some(ClusterRole::Controller) {
+        return Ok(());
+    }
+    let socket = config.admin.panel_socket();
+    let listener = bind_socket(&socket)
+        .await
+        .map_err(|error| error.to_string())?;
+    let router = api
+        .remote(panel::Hosts::Checked, config.admin.web_ui)
+        .layer(from_fn(identify::forwarded))
+        .layer(Extension(shutdown.clone()));
+    let serving = axum::serve(listener, router).with_graceful_shutdown(stopped(shutdown.clone()));
+    let (served, ()) = tokio::join!(
+        async { serving.await },
+        remote::keep_certificate(&api.status.manager, shutdown)
+    );
+    let _ = std::fs::remove_file(socket);
+    served.map_err(|error| error.to_string())
 }
 
 async fn stopped(mut shutdown: watch::Receiver<bool>) {

@@ -243,9 +243,13 @@ async fn create(client: &Client<'_>, token: String) -> Result<()> {
 }
 
 fn show(authenticator: &Authenticator) -> Result<()> {
-    println!("\nScan this with your authenticator app:\n");
-    print!("{}", qr_code(&authenticator.qr));
-    println!("\nOr type this key: {}\n", authenticator.secret);
+    // Without a terminal there is no window to fit in.
+    let window = crossterm::terminal::size().unwrap_or((80, 24));
+    match qr_code(&authenticator.qr, (window.0.into(), window.1.into())) {
+        Some(code) => println!("\nScan this with your authenticator app:\n\n{code}"),
+        None => println!("\nThis window is too narrow for the QR code."),
+    }
+    println!("Or type this key: {}\n", authenticator.secret);
     Ok(())
 }
 
@@ -273,26 +277,61 @@ pub(crate) fn question(text: &str) -> Result<String> {
     }
 }
 
-/// Two rows per line, dark on white whatever the colors of the terminal, with the empty border
-/// that scanners need.
-fn qr_code(rows: &[String]) -> String {
-    let size = rows.len();
-    let dark = |row: usize, column: usize| {
-        (2..size + 2).contains(&row)
-            && (2..size + 2).contains(&column)
-            && rows[row - 2].as_bytes().get(column - 2) == Some(&b'1')
+/// The empty border that scanners need, in squares.
+const BORDER: usize = 4;
+
+/// The code in the size that fits the window, or `None` when it is too narrow for any.
+fn qr_code(rows: &[String], (width, height): (usize, usize)) -> Option<String> {
+    let size = rows.len() + 2 * BORDER;
+    // The question that follows needs a few lines too.
+    if width >= 2 * size && height >= size + 6 {
+        Some(large_code(rows))
+    } else if width >= size {
+        Some(small_code(rows))
+    } else {
+        None
+    }
+}
+
+/// Whether a square is dark, with the border around the code.
+fn is_dark(rows: &[String], row: usize, column: usize) -> bool {
+    let square = || {
+        let row = rows.get(row.checked_sub(BORDER)?)?;
+        row.as_bytes().get(column.checked_sub(BORDER)?)
     };
+    square() == Some(&b'1')
+}
+
+/// These two are the same in every color scheme, unlike the 16 basic colors.
+fn color(dark: bool) -> u8 {
+    if dark { 16 } else { 231 }
+}
+
+/// Two spaces for each square. There is no character that a font could draw with gaps.
+fn large_code(rows: &[String]) -> String {
+    let size = rows.len() + 2 * BORDER;
     let mut text = String::new();
-    for row in (0..size + 4).step_by(2) {
-        text.push_str("  \u{1b}[30;107m");
-        text.extend(
-            (0..size + 4).map(|column| match (dark(row, column), dark(row + 1, column)) {
-                (true, true) => '█',
-                (true, false) => '▀',
-                (false, true) => '▄',
-                (false, false) => ' ',
-            }),
-        );
+    for row in 0..size {
+        for column in 0..size {
+            let back = color(is_dark(rows, row, column));
+            text.push_str(&format!("\u{1b}[48;5;{back}m  "));
+        }
+        text.push_str("\u{1b}[0m\n");
+    }
+    text
+}
+
+/// Two rows per line. Only where they differ is a character drawn.
+fn small_code(rows: &[String]) -> String {
+    let size = rows.len() + 2 * BORDER;
+    let mut text = String::new();
+    for row in (0..size).step_by(2) {
+        for column in 0..size {
+            let (upper, lower) = (is_dark(rows, row, column), is_dark(rows, row + 1, column));
+            let (back, front) = (color(upper), color(lower));
+            let shown = if upper == lower { ' ' } else { '▄' };
+            text.push_str(&format!("\u{1b}[48;5;{back};38;5;{front}m{shown}"));
+        }
         text.push_str("\u{1b}[0m\n");
     }
     text
@@ -553,12 +592,43 @@ fn describe_entry(out: &mut dyn Write, entry: &AuditEntry) -> io::Result<()> {
 mod tests {
     use super::*;
 
+    /// Reads the squares back from the colors, as a camera would.
+    fn seen(drawn: &str, large: bool) -> Vec<String> {
+        let mut rows = Vec::new();
+        for line in drawn.lines() {
+            let (mut upper, mut lower) = (String::new(), String::new());
+            for cell in line.trim_end_matches("\u{1b}[0m").split("\u{1b}[").skip(1) {
+                let (colors, shown) = cell.split_once('m').unwrap();
+                let mut colors = colors.split(';').skip(2).step_by(3);
+                let dark = |color: &str| if color == "16" { '1' } else { '0' };
+                let back = dark(colors.next().unwrap());
+                upper.push(back);
+                lower.push(match (large, shown) {
+                    (false, "▄") => dark(colors.next().unwrap()),
+                    (false, " ") | (true, "  ") => back,
+                    _ => panic!("{shown:?}"),
+                });
+            }
+            rows.push(upper);
+            if !large {
+                rows.push(lower);
+            }
+        }
+        rows
+    }
+
     #[test]
-    fn draws_two_rows_per_line() {
-        let rows = ["10", "11"].map(String::from);
-        let drawn = qr_code(&rows);
-        let lines: Vec<_> = drawn.lines().collect();
-        assert_eq!(lines.len(), 3);
-        assert!(lines[1].contains("107m  █▄  \u{1b}"), "{drawn:?}");
+    fn draws_every_square_in_both_sizes() {
+        let code = ["101", "110", "001"].map(String::from);
+        for (window, large) in [((22, 17), true), ((21, 17), false), ((22, 16), false)] {
+            let rows = seen(&qr_code(&code, window).unwrap(), large);
+            assert!(rows.len() >= 11 && rows.iter().all(|row| row.len() == 11));
+            for (index, row) in rows.iter().enumerate() {
+                let inside = index.checked_sub(BORDER).and_then(|index| code.get(index));
+                let wanted = inside.map_or("0".repeat(11), |row| format!("0000{row}0000"));
+                assert_eq!(*row, wanted, "{window:?} {index}");
+            }
+        }
+        assert_eq!(qr_code(&code, (10, 50)), None);
     }
 }

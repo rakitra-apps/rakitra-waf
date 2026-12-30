@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Finds out who sent a request, and stops requests that are not allowed.
 
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 
 use axum::extract::connect_info::{ConnectInfo, Connected};
 use axum::extract::{Request, State};
-use axum::http::{HeaderMap, Method, header};
+use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::serve::IncomingStream;
 use rakitra_client::{INTERFACE_HEADER, USER_HEADER};
+use rakitra_proxy::PANEL_CLIENT_HEADER;
 use tokio::net::UnixListener;
 
 use crate::Status;
@@ -64,6 +65,18 @@ fn interface(headers: &HeaderMap) -> Option<&'static str> {
 fn text(headers: &HeaderMap, name: &str) -> Option<String> {
     let value = headers.get(name)?.to_str().ok()?.trim();
     (!value.is_empty()).then(|| value.chars().take(64).collect())
+}
+
+/// In front of [`remote`], for requests that the proxy passed on. Only the proxy can open the
+/// socket they arrive at, so what it says about the visitor is certain.
+pub(crate) async fn forwarded(mut request: Request, next: Next) -> Response {
+    let client = text(request.headers(), PANEL_CLIENT_HEADER);
+    let Some(ip) = client.and_then(|client| client.parse::<IpAddr>().ok()) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    let address = ConnectInfo(SocketAddr::new(ip, 0));
+    request.extensions_mut().insert(address);
+    next.run(request).await
 }
 
 /// For the web panel, API clients, and the CLI and TUI on other computers. The state says whether

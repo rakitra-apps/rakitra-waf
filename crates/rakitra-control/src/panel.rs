@@ -22,6 +22,8 @@ struct Files;
 pub(crate) enum Hosts {
     Loopback,
     Named(Vec<String>),
+    /// The proxy only passes requests on that are for the panel.
+    Checked,
 }
 
 impl Hosts {
@@ -35,6 +37,7 @@ impl Hosts {
                 matches!(name, "localhost" | "[::1]")
                     || name.parse::<Ipv4Addr>().is_ok_and(|ip| ip.is_loopback())
             }
+            Self::Checked => true,
             Self::Named(names) => {
                 let address = name
                     .strip_prefix('[')

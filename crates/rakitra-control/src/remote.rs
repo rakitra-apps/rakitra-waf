@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Access from other computers, always with TLS.
 //!
-//! Everyone on the network may reach this port, so it limits how many connections there are and
-//! how long they take before a request arrives.
+//! Usually the proxy passes requests on, and this only takes care of the certificate. With an
+//! address of its own, everyone on the network may reach the port, so it limits how many
+//! connections there are and how long they take before a request arrives.
 
 use std::collections::HashMap;
 use std::fs::OpenOptions;
@@ -39,12 +40,16 @@ use tokio::time::{interval, sleep, timeout};
 use tokio_openssl::SslStream;
 use tower::ServiceExt;
 
+use crate::Manager;
+
 const CONNECTIONS: usize = 256;
 const CONNECTIONS_PER_ADDRESS: usize = 32;
 /// For the handshake, and for the head of each request.
 const PATIENCE: Duration = Duration::from_secs(10);
 /// How often the files are read again, because certificates are renewed.
 const REFRESH: Duration = Duration::from_secs(60);
+/// The same behind the proxy, where the panel can be opened at any moment.
+const REFRESH_SHARED: Duration = Duration::from_secs(2);
 /// People compare the fingerprint of the server's own certificate once, so it stays for long.
 const DAYS: u32 = 3650;
 
@@ -216,6 +221,35 @@ impl Drop for Place {
                 open.remove(&self.ip);
             }
         }
+    }
+}
+
+/// Gives the proxy the certificate of the panel, and each new one, until `shutdown` becomes true.
+pub(crate) async fn keep_certificate(manager: &Manager, shutdown: watch::Receiver<bool>) {
+    let mut last = None;
+    let mut refresh = interval(REFRESH_SHARED);
+    let mut stop = pin!(crate::stopped(shutdown));
+    loop {
+        tokio::select! {
+            _ = refresh.tick() => {}
+            () = &mut stop => return,
+        }
+        let config = manager.config().await;
+        let new = config.shared_panel().map(|remote| prepare(&config, remote));
+        if new == last {
+            continue;
+        }
+        let used = match &new {
+            Some(Ok(pem)) => manager.set_panel_certificate(&pem.chain, &pem.key),
+            Some(Err(error)) => Err(error.clone()),
+            None => Ok(()),
+        };
+        match used {
+            Ok(()) if new.is_some() => tracing::info!("remote access: new certificate"),
+            Ok(()) => {}
+            Err(error) => tracing::error!(error, "remote access: certificate"),
+        }
+        last = new;
     }
 }
 

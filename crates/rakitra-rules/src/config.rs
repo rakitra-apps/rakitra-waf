@@ -21,7 +21,9 @@ use crate::bot::{
 use crate::custom::{ConditionConfig, parse_network};
 use crate::day::Day;
 use crate::integrations::{Integrations, MetricsConfig, NotificationsConfig, SyslogConfig};
-use crate::standard::{ClusterConfig, EbpfConfig, KubernetesConfig, PluginConfig, SharedConfig};
+use crate::standard::{
+    ClusterConfig, ClusterRole, EbpfConfig, KubernetesConfig, PluginConfig, SharedConfig,
+};
 
 /// Content of `rakitra-waf.yaml`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -72,6 +74,15 @@ pub struct Config {
 }
 
 impl Config {
+    /// Access from other computers at an address of the proxy. The proxy then recognizes the panel
+    /// by its name, as it does with applications, so no other port has to be open.
+    pub fn shared_panel(&self) -> Option<&RemoteConfig> {
+        let controller =
+            (self.cluster.as_ref()).is_some_and(|cluster| cluster.role == ClusterRole::Controller);
+        let remote = self.admin.remote.as_ref()?;
+        (!controller && self.proxy.listen_tls.contains(&remote.listen)).then_some(remote)
+    }
+
     /// Whether any built-in attack detector looks at the requests of this application, or of
     /// any application when `app` is `None`. Without one, only rules of one's own can match.
     pub fn detects_attacks(&self, app: Option<&str>) -> bool {
@@ -180,6 +191,7 @@ pub struct AdminConfig {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RemoteConfig {
+    /// May be one of `proxy.listen_tls`, see [`Config::shared_panel`].
     pub listen: SocketAddr,
     /// Domains and addresses that people use to get here. Other names are refused.
     pub names: Vec<String>,
@@ -194,6 +206,13 @@ pub struct RemoteConfig {
     /// Who may connect. Everyone when it is empty.
     #[serde(default)]
     pub allow: Vec<IpNet>,
+}
+
+impl AdminConfig {
+    /// Where the proxy hands over requests for the panel, next to the management socket.
+    pub fn panel_socket(&self) -> PathBuf {
+        self.socket.with_extension("panel")
+    }
 }
 
 impl Default for AdminConfig {
