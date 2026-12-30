@@ -4,12 +4,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-30
+
+A website with the documentation, and a better page for visitors who were blocked.
+
 ### Added
 
 - [waf.rakitra.app](https://waf.rakitra.app) is now a full website: a landing page, and the [documentation](https://waf.rakitra.app/docs/) with search, a menu, and a dark mode.
 
 ### Changed
 
+- The [block page](docs/configuration/apps.md#block-page) has a new design for phones, tablets, and computers. It shows the time and the website next to the block ID, says what a visitor can do, and has buttons to copy the ID, contact you, and go back. Your own title, message, contact, logo, and HTML work as before.
 - Merging a release into `main` now makes the tag, checks the files, and publishes them without more steps ([how](docs/development/releasing.md#make-a-release)).
 
 ## [1.0.1] - 2026-12-30
