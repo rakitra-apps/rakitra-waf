@@ -62,7 +62,7 @@ Main audience: small teams that run their own web applications and APIs.
 
 ## 6. Features
 
-Every feature below **must be in the 1.0 release**.
+Every feature below **must be in the 1.0 release**, except for OP-24 and OP-25, which came after it.
 
 ### 6.1 Proxy and TLS
 
@@ -163,6 +163,8 @@ Every feature below **must be in the 1.0 release**.
 | OP-12 | SIEM integration (syslog) |
 | OP-13 | Cluster synchronization |
 | OP-14 | eBPF observability |
+| OP-24 | DNS records at eleven providers: manage all records, make those of new applications, and certificates through DNS |
+| OP-25 | The panel over HTTP inside of a VPN, never at a public address |
 
 ### 6.6 Product security
 

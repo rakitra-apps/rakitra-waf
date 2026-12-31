@@ -73,6 +73,12 @@ export const serverAreas: Area[] = [
     verb: t('Allow'),
   },
   {
+    label: 'DNS',
+    text: t('Domains and records at your DNS provider.'),
+    view: 'dns:read',
+    change: 'dns:write',
+  },
+  {
     label: t('Updates'),
     text: t('Look for new versions and prepare them.'),
     change: 'update:write',

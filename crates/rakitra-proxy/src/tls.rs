@@ -15,8 +15,10 @@ use openssl::hash::MessageDigest;
 use openssl::nid::Nid;
 use openssl::pkey::{PKey, Private};
 use openssl::ssl::{NameType, SslVersion};
+use openssl::stack::Stack;
 use openssl::x509::extension::{BasicConstraints, ExtendedKeyUsage, SubjectAlternativeName};
-use openssl::x509::{X509, X509NameBuilder};
+use openssl::x509::store::X509StoreBuilder;
+use openssl::x509::{X509, X509NameBuilder, X509StoreContext};
 use pingora::listeners::TlsAccept;
 use pingora::listeners::tls::TlsSettings;
 use pingora::prelude::Result;
@@ -155,6 +157,49 @@ pub fn check_certificate(
         days_left: certificate.days_left(),
         fingerprint: certificate.fingerprint(),
         uncovered: uncovered.cloned().collect(),
+    })
+}
+
+/// Who will accept a certificate.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trust {
+    /// An authority that this server knows made it.
+    Known,
+    /// Only Cloudflare itself accepts it, not browsers.
+    Cloudflare,
+    Unknown,
+}
+
+/// Looks for the authority of a certificate among those that this server knows. `None` when that
+/// cannot be told.
+pub fn trust(chain: &[u8]) -> Option<Trust> {
+    let chain = X509::stack_from_pem(chain).ok()?;
+    let certificate = chain.first()?;
+    let issuer = certificate.issuer_name().entries();
+    let mut issuer = issuer.map(|entry| String::from_utf8_lossy(entry.data().as_slice()));
+    if issuer.any(|part| part.to_ascii_lowercase().contains("cloudflare origin")) {
+        return Some(Trust::Cloudflare);
+    }
+    let known = std::fs::read(rakitra_rules::system_authorities()?).ok()?;
+    let check = || {
+        let mut store = X509StoreBuilder::new()?;
+        for authority in X509::stack_from_pem(&known)? {
+            // The same one may be in the file twice.
+            let _ = store.add_cert(authority);
+        }
+        let mut others = Stack::new()?;
+        for other in chain.iter().skip(1) {
+            others.push(other.clone())?;
+        }
+        X509StoreContext::new()?.init(&store.build(), certificate, &others, |context| {
+            context.verify_cert()
+        })
+    };
+    let trusted = check().ok()?;
+    Some(if trusted {
+        Trust::Known
+    } else {
+        Trust::Unknown
     })
 }
 

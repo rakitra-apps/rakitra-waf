@@ -11,6 +11,7 @@ mod compile;
 mod config;
 mod custom;
 mod day;
+mod dns;
 mod edit;
 mod integrations;
 mod profile;
@@ -34,17 +35,18 @@ pub use bot::{
 pub use compare::loosened;
 pub use compile::{Additions, App, AppAccess, AppException, Panel, Snapshot, rule_set_notes};
 pub use config::{
-    AcmeConfig, AdminConfig, AppConfig, BackupConfig, BackupSchedule, Balance, ClientIpConfig,
-    Config, DetectorName, GeoIpConfig, HealthCheckConfig, LoggingConfig, LoginConfig, ModeName,
-    OnEngineError, ProxyConfig, RateLimitConfig, RecordingConfig, RemoteConfig, RuleAction,
-    RuleConfig, StorageConfig, Timeouts, TlsConfig, TlsVersion, UpdateConfig, UploadConfig,
-    UpstreamConfig, UpstreamTlsConfig,
+    AcmeChallenge, AcmeConfig, AdminConfig, AppConfig, BackupConfig, BackupSchedule, Balance,
+    ClientIpConfig, Config, DetectorName, GeoIpConfig, HealthCheckConfig, LoggingConfig,
+    LoginConfig, ModeName, OnEngineError, ProxyConfig, RateLimitConfig, RecordingConfig,
+    RemoteConfig, RuleAction, RuleConfig, StorageConfig, Timeouts, TlsConfig, TlsVersion,
+    UpdateConfig, UploadConfig, UpstreamConfig, UpstreamTlsConfig, VpnConfig, is_internal,
 };
 pub use custom::{ConditionConfig, parse_network};
 pub use day::Day;
+pub use dns::{DnsConfig, DnsKind, DnsProviderConfig};
 pub use edit::{
-    app_text, edit_acme, edit_advisor, edit_app, edit_backup, edit_data, edit_geoip,
-    edit_integrations, edit_remote, edit_rule, rule_text,
+    app_text, edit_acme, edit_advisor, edit_app, edit_backup, edit_data, edit_dns, edit_geoip,
+    edit_integrations, edit_remote, edit_rule, edit_vpn, rule_text,
 };
 pub use integrations::{
     AddressConfig, Integrations, MetricsConfig, NotificationsConfig, SyslogConfig, SyslogFormat,

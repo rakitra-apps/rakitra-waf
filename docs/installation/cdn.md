@@ -15,16 +15,19 @@ Does your provider only answer DNS questions, or is its record set to "DNS only"
 
 ## Cloudflare
 
+The easiest way is to [connect your account](../tutorial/web/dns.md#connect-a-provider). Rakitra WAF then makes the records, trusts the addresses of Cloudflare, and tells you when there are new ones. You still have to choose the encryption mode below. Without an account in Rakitra WAF, do it by hand.
+
 Get the [current list of addresses](https://www.cloudflare.com/ips/) and give it to your application and to the panel:
 
 ```sh
 V4="$(curl -fsSL https://www.cloudflare.com/ips-v4)"
 V6="$(curl -fsSL https://www.cloudflare.com/ips-v6)"
 sudo rakitra-waf app set shop --trusted-proxy "$V4" --trusted-proxy "$V6" client_ip.header=cf-connecting-ip
-sudo rakitra-waf panel open waf.example.com --trusted-proxy "$V4" --trusted-proxy "$V6" --client-ip-header cf-connecting-ip
+sudo rakitra-waf panel open waf.example.com --accept-terms --allow 203.0.113.7 \
+  --trusted-proxy "$V4" --trusted-proxy "$V6" --client-ip-header cf-connecting-ip
 ```
 
-If the panel was not open before, add `--allow` and `--accept-terms` to the last command, as in [First setup](first-setup.md#on-your-own-domain).
+Replace `203.0.113.7` with the address that you visit from. `--accept-terms` accepts the [terms of Let's Encrypt](https://letsencrypt.org/repository/). Is the panel open already? Then leave out both, and they stay as they are.
 
 Then, in the dashboard of Cloudflare:
 
@@ -68,7 +71,11 @@ If the certificate does not come, the CDN is probably stopping the check. Look f
 | A challenge, a login, or a country rule stops the request | Let the path `/.well-known/acme-challenge/` through |
 | A `CAA` record in DNS names other issuers | Add `letsencrypt.org` |
 
-You can also use a certificate that your CDN makes for the way to your server, such as an origin certificate of Cloudflare. Browsers do not trust it, so it only works while the CDN is in front. For an application, use [`--certificate` and `--key`](first-setup.md#your-own-certificate). For the panel, set [`remote.certificate` and `remote.key`](../configuration/server.md#remote-access).
+You can also use a certificate that your CDN makes for the way to your server, such as an origin certificate of Cloudflare. Browsers do not trust it, so it only works while the CDN is in front. For an application, use [`--certificate` and `--key`](first-setup.md#your-own-certificate). For the panel, too:
+
+```sh
+sudo rakitra-waf panel open waf.example.com --certificate origin.pem --key origin.key
+```
 
 ## Keep the address of the server hidden
 
@@ -96,7 +103,7 @@ sudo rakitra-waf panel open waf.example.com --direct
 | `The CDN or proxy in front of this panel connects to the server without encryption` | The CDN uses HTTP to your server | Choose HTTPS, in Cloudflare "Full (strict)" |
 | The browser says that there are too many redirects | The same, for an application | The same |
 | Cloudflare shows error 525 | The application has no certificate for this domain | [Turn on HTTPS](first-setup.md#step-5-turn-on-https) |
-| Cloudflare shows error 526 | The mode is "Full (strict)", and there is no valid certificate yet | See [Certificates](#certificates) |
+| Cloudflare shows error 526 | The mode is "Full (strict)", and there is no valid certificate yet | `sudo rakitra-waf panel status` says why Let's Encrypt gave none, and when it is tried again. See [Certificates](#certificates) |
 | Status 421 | The CDN sends another domain in `Host` or in the TLS handshake | Let it send the domain of the visitor |
 
 ---

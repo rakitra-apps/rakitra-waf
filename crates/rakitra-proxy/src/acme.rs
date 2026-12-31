@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Gets and renews certificates with ACME, proving control of a domain over HTTP-01.
+//! Gets and renews certificates with ACME, proving control of a domain over HTTP-01 or DNS-01.
 
 use std::collections::HashMap;
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, PoisonError, RwLock};
-use std::time::Duration;
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
+use std::time::{Duration, SystemTime};
 
+use async_trait::async_trait;
 use instant_acme::{
     Account, AccountCredentials, AuthorizationStatus, ChallengeType, Identifier, NewAccount,
     NewOrder, OrderStatus, RetryPolicy,
 };
+use openssl::asn1::Asn1Time;
 use openssl::ec::{EcGroup, EcKey};
 use openssl::hash::MessageDigest;
 use openssl::nid::Nid;
@@ -20,10 +22,10 @@ use openssl::pkey::{PKey, Private};
 use openssl::stack::Stack;
 use openssl::x509::X509ReqBuilder;
 use openssl::x509::extension::SubjectAlternativeName;
-use rakitra_rules::AcmeConfig;
+use rakitra_rules::{AcmeChallenge, AcmeConfig};
 use tokio::time::Instant;
 
-use crate::gateway::Gateway;
+use crate::gateway::{Gateway, IssueProblem};
 use crate::tls::Certificate;
 
 pub(crate) const CHALLENGE_PATH: &[u8] = b"/.well-known/acme-challenge/";
@@ -32,6 +34,56 @@ const PANEL: &str = "_panel";
 const FIRST_RETRY: Duration = Duration::from_secs(5 * 60);
 const LONGEST_RETRY: Duration = Duration::from_secs(12 * 60 * 60);
 const ORDER_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+/// Until all servers of a DNS provider know a new record.
+const SPREADING: Duration = Duration::from_secs(15);
+
+/// Writes the TXT records that prove control of a domain. The proxy does not know how.
+#[async_trait]
+pub trait DnsProof: Send + Sync {
+    /// Whether all these domains are at a provider that can be used. The error says why it is not
+    /// possible to tell.
+    async fn manages(&self, domains: &[String]) -> Result<bool, String>;
+    async fn publish(&self, name: &str, value: &str) -> Result<(), String>;
+    /// Removes exactly that record, and nothing else with the same name.
+    async fn withdraw(&self, name: &str, value: &str) -> Result<(), String>;
+}
+
+/// How to prove control of the domains of one certificate.
+enum Proof {
+    /// With the reason why DNS was not used, when that is worth knowing.
+    Http(Option<String>),
+    Dns(Arc<dyn DnsProof>),
+}
+
+async fn proof(
+    acme: &AcmeConfig,
+    domains: &[String],
+    dns: Option<Arc<dyn DnsProof>>,
+) -> Result<Proof, String> {
+    let wildcard = domains.iter().find(|name| name.contains('*'));
+    let managed = match &dns {
+        Some(_) if acme.challenge == AcmeChallenge::Http => Ok(false),
+        Some(dns) => dns.manages(domains).await,
+        None => Ok(false),
+    };
+    let why = match (managed, dns) {
+        (Ok(true), Some(dns)) => return Ok(Proof::Dns(dns)),
+        (Ok(_), _) => None,
+        (Err(error), _) => Some(error),
+    };
+    let missing = || {
+        let why = why.clone();
+        why.unwrap_or_else(|| "no connected DNS provider has all of these domains".into())
+    };
+    if let Some(name) = wildcard {
+        let why = missing();
+        return Err(format!("{name} can only be proven with DNS, but {why}"));
+    }
+    if acme.challenge == AcmeChallenge::Dns {
+        return Err(missing());
+    }
+    Ok(Proof::Http(why))
+}
 
 /// Answers to challenges in progress: token to key authorization.
 #[derive(Clone, Default)]
@@ -64,7 +116,8 @@ impl Challenges {
 /// Orders missing certificates and renews the ones that are due, one at a time.
 #[derive(Default)]
 pub(crate) struct Manager {
-    /// When a failed application may be tried again, to stay within the authority's limits.
+    /// When failed names may be tried again, to stay within the authority's limits. New names of
+    /// the same application do not have to wait.
     retries: HashMap<String, (Instant, Duration)>,
     /// The control plane reads it from the file.
     panel: Option<Certificate>,
@@ -122,13 +175,27 @@ impl Manager {
             !certificate.is_due() && names.iter().all(|name| certificate.covers(name))
         };
         if names.is_empty() || self.panel.as_ref().is_some_and(usable) {
+            gateway.set_panel_problem(None);
             return;
         }
         self.panel = load(&acme.storage, PANEL).filter(usable);
-        if self.panel.is_none()
-            && let Some(Ok(certificate)) = self.order(acme, PANEL, names, gateway).await
-        {
-            self.panel = Some(certificate);
+        if self.panel.is_some() {
+            return gateway.set_panel_problem(None);
+        }
+        match self.order(acme, PANEL, names, gateway).await {
+            Some(Ok(certificate)) => {
+                self.panel = Some(certificate);
+                gateway.set_panel_problem(None);
+            }
+            Some(Err(error)) => {
+                let wait = self.retries.get(&retry_key(PANEL, names));
+                let wait = wait.map(|(at, _)| at.saturating_duration_since(Instant::now()));
+                gateway.set_panel_problem(Some(IssueProblem {
+                    error,
+                    retry: SystemTime::now() + wait.unwrap_or(FIRST_RETRY),
+                }));
+            }
+            None => {}
         }
     }
 
@@ -140,37 +207,92 @@ impl Manager {
         domains: &[String],
         gateway: &Gateway,
     ) -> Option<Result<Certificate, String>> {
-        let retry = self.retries.get(name).copied();
+        let key = retry_key(name, domains);
+        let retry = self.retries.get(&key).copied();
         if retry.is_some_and(|(at, _)| at > Instant::now()) {
             return None;
         }
-        let ordered = order(acme, name, domains, gateway);
-        let ordered = tokio::time::timeout(ORDER_TIMEOUT, ordered).await;
-        gateway.challenges().clear();
-        let ordered = ordered.unwrap_or_else(|_| Err("timed out".into()));
+        let ordered = prove(acme, name, domains, gateway).await;
         match &ordered {
             Ok(certificate) => {
                 tracing::info!(target: "rakitra_waf::tls", app = name,
                     days = certificate.days_left(), "certificate issued");
-                self.retries.remove(name);
+                self.retries.remove(&key);
             }
             Err(error) => {
                 let delay = retry.map_or(FIRST_RETRY, |(_, delay)| (delay * 2).min(LONGEST_RETRY));
+                // The authority may say when it accepts orders again. Earlier ones are no use.
+                let wait = retry_after(error).map_or(delay, |wait| wait.max(delay));
                 tracing::error!(target: "rakitra_waf::tls", app = name, error,
-                    retry_seconds = delay.as_secs(), "certificate could not be issued");
-                self.retries
-                    .insert(name.into(), (Instant::now() + delay, delay));
+                    retry_seconds = wait.as_secs(), "certificate could not be issued");
+                self.retries.insert(key, (Instant::now() + wait, delay));
             }
         }
         Some(ordered)
     }
 }
 
+fn retry_key(name: &str, domains: &[String]) -> String {
+    format!("{name} {}", domains.join(" ").to_ascii_lowercase())
+}
+
+/// How long to wait according to `retry after 2026-12-31 23:28:38 UTC`, which Let's Encrypt writes
+/// when there were too many orders.
+fn retry_after(error: &str) -> Option<Duration> {
+    let (_, rest) = error.split_once("retry after ")?;
+    let digits: String = rest
+        .get(..19)?
+        .chars()
+        .filter(char::is_ascii_digit)
+        .collect();
+    let at = Asn1Time::from_str(&format!("{digits}Z")).ok()?;
+    let left = Asn1Time::days_from_now(0).ok()?.diff(&at).ok()?;
+    let seconds = i64::from(left.days) * 86_400 + i64::from(left.secs);
+    // A little later, because clocks differ.
+    u64::try_from(seconds)
+        .ok()
+        .map(|seconds| Duration::from_secs(seconds + 60))
+}
+
+/// Orders a certificate, and leaves no proof behind, whatever happens.
+async fn prove(
+    acme: &AcmeConfig,
+    name: &str,
+    domains: &[String],
+    gateway: &Gateway,
+) -> Result<Certificate, String> {
+    let proof = proof(acme, domains, gateway.dns()).await?;
+    let records = Mutex::default();
+    let ordered = order(acme, name, domains, gateway, &proof, &records);
+    let ordered = tokio::time::timeout(ORDER_TIMEOUT, ordered).await;
+    gateway.challenges().clear();
+    if let Proof::Dns(dns) = &proof {
+        let records = std::mem::take(&mut *records.lock().unwrap_or_else(PoisonError::into_inner));
+        for (name, value) in records {
+            if let Err(error) = dns.withdraw(&name, &value).await {
+                tracing::warn!(target: "rakitra_waf::tls", name, error,
+                    "a TXT record that is not needed any more could not be removed");
+            }
+        }
+    }
+    let ordered = ordered.unwrap_or_else(|_| Err("timed out".into()));
+    ordered.map_err(|error| match proof {
+        Proof::Http(Some(why)) => format!("{error}. DNS could not be used instead: {why}"),
+        Proof::Http(None) => error,
+        Proof::Dns(_) => format!("with DNS records: {error}"),
+    })
+}
+
+/// What was written, to remove it afterwards: names and values.
+type Records = Mutex<Vec<(String, String)>>;
+
 async fn order(
     acme: &AcmeConfig,
     name: &str,
     domains: &[String],
     gateway: &Gateway,
+    proof: &Proof,
+    records: &Records,
 ) -> Result<Certificate, String> {
     let failed = |error: instant_acme::Error| error.to_string();
     let account = account(acme).await?;
@@ -184,6 +306,38 @@ async fn order(
         .await
         .map_err(failed)?;
 
+    if let Proof::Dns(dns) = proof {
+        let mut authorizations = order.authorizations();
+        while let Some(authorization) = authorizations.next().await {
+            let mut authorization = authorization.map_err(failed)?;
+            if authorization.status != AuthorizationStatus::Pending {
+                continue;
+            }
+            let domain = match authorization.identifier().identifier {
+                Identifier::Dns(domain) => domain.clone(),
+                _ => return Err("the issuer asks about something else than a domain".into()),
+            };
+            let challenge = authorization
+                .challenge(ChallengeType::Dns01)
+                .ok_or("the issuer does not offer a DNS-01 challenge")?;
+            let record = format!("_acme-challenge.{domain}");
+            let value = challenge.key_authorization().dns_value();
+            // Before it is written, because an answer can get lost.
+            let written = (record.clone(), value.clone());
+            records
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(written);
+            dns.publish(&record, &value).await?;
+        }
+        let any = !records
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_empty();
+        if any {
+            tokio::time::sleep(SPREADING).await;
+        }
+    }
     let mut authorizations = order.authorizations();
     while let Some(authorization) = authorizations.next().await {
         let mut authorization = authorization.map_err(failed)?;
@@ -191,6 +345,13 @@ async fn order(
             AuthorizationStatus::Valid => continue,
             AuthorizationStatus::Pending => {}
             status => return Err(format!("domain authorization has status {status:?}")),
+        }
+        if let Proof::Dns(_) = proof {
+            let mut challenge = authorization
+                .challenge(ChallengeType::Dns01)
+                .ok_or("the issuer does not offer a DNS-01 challenge")?;
+            challenge.set_ready().await.map_err(failed)?;
+            continue;
         }
         let mut challenge = authorization
             .challenge(ChallengeType::Http01)
@@ -332,4 +493,65 @@ fn write_private(path: &Path, content: &[u8]) -> io::Result<()> {
     file.sync_all()?;
     fs::rename(&temporary, path)?;
     File::open(directory)?.sync_all()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Provider(Result<bool, String>);
+
+    #[async_trait]
+    impl DnsProof for Provider {
+        async fn manages(&self, _domains: &[String]) -> Result<bool, String> {
+            self.0.clone()
+        }
+        async fn publish(&self, _name: &str, _value: &str) -> Result<(), String> {
+            Ok(())
+        }
+        async fn withdraw(&self, _name: &str, _value: &str) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn chooses_how_to_prove_a_domain() {
+        let choose = async |challenge, domain: &str, managed: Option<Result<bool, String>>| {
+            let acme = AcmeConfig {
+                challenge,
+                ..AcmeConfig::default()
+            };
+            let dns = managed.map(|managed| Arc::new(Provider(managed)) as Arc<dyn DnsProof>);
+            match proof(&acme, &[domain.to_owned()], dns).await {
+                Ok(Proof::Dns(_)) => "dns".to_owned(),
+                Ok(Proof::Http(None)) => "http".into(),
+                Ok(Proof::Http(Some(why))) => format!("http: {why}"),
+                Err(error) => error,
+            }
+        };
+        use AcmeChallenge::{Auto, Dns, Http};
+        let broken = || Some(Err("no token".to_owned()));
+        assert_eq!(choose(Auto, "a.test", None).await, "http");
+        assert_eq!(choose(Auto, "a.test", Some(Ok(true))).await, "dns");
+        assert_eq!(choose(Auto, "a.test", Some(Ok(false))).await, "http");
+        assert_eq!(choose(Auto, "a.test", broken()).await, "http: no token");
+        assert_eq!(choose(Http, "a.test", Some(Ok(true))).await, "http");
+        assert_eq!(choose(Dns, "a.test", broken()).await, "no token");
+        let refused = choose(Auto, "*.a.test", broken()).await;
+        assert!(refused.contains("only be proven with DNS"), "{refused}");
+        assert_eq!(choose(Auto, "*.a.test", Some(Ok(true))).await, "dns");
+    }
+
+    #[test]
+    fn waits_as_long_as_the_authority_says() {
+        let after = |time: &str| {
+            retry_after(&format!(
+                "API error: too many certificates (5) already issued, retry after {time}: see x"
+            ))
+        };
+        assert!(after("2099-12-31 23:28:38 UTC").is_some_and(|wait| wait > LONGEST_RETRY));
+        assert_eq!(after("2020-01-01 00:00:00 UTC"), None);
+        assert_eq!(after("soon"), None);
+        assert_eq!(retry_after("timed out"), None);
+    }
 }

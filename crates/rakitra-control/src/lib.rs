@@ -18,6 +18,8 @@ mod accounts;
 mod advisor;
 mod alerts;
 mod api;
+mod dns;
+mod dns_api;
 mod doctor;
 mod export;
 mod feeds;
@@ -38,6 +40,7 @@ mod syslog;
 mod update;
 mod update_api;
 mod upload;
+mod vpn;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -160,6 +163,24 @@ pub use store::{Recorder, Store, StoreError};
         integrations_api::set_metrics,
         integrations_api::remote_access,
         integrations_api::set_remote_access,
+        integrations_api::vpn_access,
+        integrations_api::set_vpn_access,
+        dns_api::dns,
+        dns_api::set_dns,
+        dns_api::dns_addresses,
+        dns_api::test_dns,
+        dns_api::check_dns,
+        dns_api::dns_networks,
+        dns_api::trust_dns,
+        dns_api::link_dns,
+        dns_api::unlink_dns,
+        dns_api::dns_zones,
+        dns_api::dns_zone,
+        dns_api::set_dns_zone,
+        dns_api::dns_records,
+        dns_api::change_dns,
+        dns_api::dns_import,
+        dns_api::dns_export,
         integrations_api::set_notifications,
         integrations_api::set_syslog,
         integrations_api::test_integration,
@@ -292,6 +313,12 @@ impl Api {
     pub fn panel(&self) -> Router {
         let router = panel::add_to(self.identified(false));
         panel::guarded(router, panel::Hosts::Loopback)
+    }
+
+    /// For the address of this server inside of a VPN, without TLS.
+    fn vpn(&self, address: std::net::IpAddr) -> Router {
+        let router = panel::add_to(self.identified(false));
+        panel::guarded(router, panel::Hosts::Named(vec![address.to_string()]))
     }
 
     /// For other computers, over TLS. With the pages of the web panel unless it is switched off.
@@ -497,6 +524,45 @@ impl Api {
                 "/advisor/chats/{id}/delete",
                 only(Scope::AdvisorChat, post(advisor::delete_chat)),
             )
+            .route(
+                "/dns",
+                only(Scope::DnsRead, get(dns_api::dns)).merge(write_config(post(dns_api::set_dns))),
+            )
+            .route("/dns/addresses", write_config(get(dns_api::dns_addresses)))
+            .route("/dns/test", write_config(post(dns_api::test_dns)))
+            .route("/dns/check", only(Scope::DnsRead, post(dns_api::check_dns)))
+            .route(
+                "/dns/networks",
+                only(Scope::DnsRead, get(dns_api::dns_networks))
+                    .merge(write_config(post(dns_api::trust_dns))),
+            )
+            .route("/dns/link", only(Scope::DnsWrite, post(dns_api::link_dns)))
+            .route(
+                "/dns/unlink",
+                only(Scope::DnsWrite, post(dns_api::unlink_dns)),
+            )
+            .route("/dns/zones", only(Scope::DnsRead, get(dns_api::dns_zones)))
+            .route(
+                "/dns/zones/{zone}",
+                only(Scope::DnsRead, get(dns_api::dns_zone))
+                    .merge(only(Scope::DnsWrite, post(dns_api::set_dns_zone))),
+            )
+            .route(
+                "/dns/zones/{zone}/search",
+                only(Scope::DnsRead, post(dns_api::dns_records)),
+            )
+            .route(
+                "/dns/zones/{zone}/records",
+                only(Scope::DnsWrite, post(dns_api::change_dns)),
+            )
+            .route(
+                "/dns/zones/{zone}/import",
+                only(Scope::DnsWrite, post(dns_api::dns_import)),
+            )
+            .route(
+                "/dns/zones/{zone}/export",
+                only(Scope::DnsRead, get(dns_api::dns_export)),
+            )
             .route("/exceptions", exceptions)
             .route(
                 "/exceptions/{id}/extend",
@@ -597,6 +663,11 @@ impl Api {
                     .merge(write_config(post(integrations_api::set_remote_access))),
             )
             .route(
+                "/remote-access/vpn",
+                read_config(get(integrations_api::vpn_access))
+                    .merge(write_config(post(integrations_api::set_vpn_access))),
+            )
+            .route(
                 "/integrations/metrics",
                 write_config(post(integrations_api::set_metrics)),
             )
@@ -661,6 +732,11 @@ pub async fn serve_remote(
     let router = api.remote(hosts, config.admin.web_ui);
     let router = router.layer(Extension(shutdown.clone()));
     remote::serve(config, remote, router, shutdown).await
+}
+
+/// Serves the web panel inside of a VPN until `shutdown` becomes true. Follows the configuration.
+pub async fn serve_vpn(api: &Api, shutdown: watch::Receiver<bool>) {
+    vpn::serve(api, &api.status.manager, shutdown).await;
 }
 
 /// Answers requests for the panel that the proxy passes on, until `shutdown` becomes true. It

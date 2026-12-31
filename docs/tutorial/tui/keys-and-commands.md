@@ -31,7 +31,7 @@ Press `?` on any screen to see its keys:
 
 | Key | What it does |
 |---|---|
-| `1` to `6` | Go to Home, Applications, Activity, Protection, Server, or Settings |
+| `1` to `7` | Go to Home, Applications, Activity, Protection, Server, DNS, or Settings |
 | `↑` `↓`, or `k` `j` | Move between rows, or scroll |
 | `PgUp`, `PgDn` | Move a page |
 | `Home`, `End` | Go to the first or last row |
@@ -158,6 +158,7 @@ Each change still shows the approval window first.
 | Backup | `backup` |
 | Updates | `updates`, `update` |
 | Remote access | `remote access`, `panel` |
+| DNS | `dns` |
 | Users | `settings`, `users` |
 | API tokens | `tokens`, `api tokens` |
 | Notifications | `notifications` |

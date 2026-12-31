@@ -110,7 +110,7 @@
   </Notice>
 {:else if !options.http}
   <p class="text-muted-foreground">
-    <Say text={t('Automatic certificates need a proxy that also accepts HTTP, through <code>proxy.listen</code>.')} />
+    <Say text={t('Automatic certificates need a proxy that also accepts HTTP, through <code>proxy.listen</code>, or a connected DNS provider.')} />
   </p>
 {/if}
 {#if source === 'none'}

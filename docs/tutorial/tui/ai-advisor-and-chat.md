@@ -9,7 +9,7 @@ A language model of a company that you choose can look at an event and give its 
 
 ## Turn it on
 
-Press `6`, then Tab three times.
+Press `7`, then Tab three times.
 
 ```text
 ─ Settings ─────────────────────────────────────────────────────────────────────────────────────────────────────────

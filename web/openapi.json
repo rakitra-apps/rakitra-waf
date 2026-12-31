@@ -2363,6 +2363,594 @@
         }
       }
     },
+    "/api/v1/dns": {
+      "get": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Providers and public addresses, without tokens.",
+        "operationId": "dns",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsOverview"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Changes the configuration. Records stay as they are.",
+        "operationId": "set_dns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsSettingsChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/addresses": {
+      "get": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Asks Cloudflare which addresses this server has on the internet.",
+        "operationId": "dns_addresses",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsAddresses"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/check": {
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Where domains lead, and which records are missing. Changes nothing.",
+        "operationId": "check_dns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsLinks"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/link": {
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Makes domains lead to this server. Records that lead elsewhere only go when they are in\n`replace`.",
+        "operationId": "link_dns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsLinks"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/networks": {
+      "get": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "The networks of Cloudflare, and where they are out of date.",
+        "operationId": "dns_networks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsNetworks"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Trusts the networks of Cloudflare, so that the addresses of real visitors are known.",
+        "operationId": "trust_dns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsNetworksChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/test": {
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Whether a token works. Changes nothing.",
+        "operationId": "test_dns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsTest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/unlink": {
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Removes the records that Rakitra WAF made, for domains that nothing here uses any more.",
+        "operationId": "unlink_dns",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsUnlinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsPlan"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/zones": {
+      "get": {
+        "tags": [
+          "dns_api"
+        ],
+        "operationId": "dns_zones",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsZones"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/zones/{zone}": {
+      "get": {
+        "tags": [
+          "dns_api"
+        ],
+        "operationId": "dns_zone",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsZoneDetail"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Turns DNSSEC or CNAME flattening on or off.",
+        "operationId": "set_dns_zone",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsZoneChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsPlan"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/zones/{zone}/export": {
+      "get": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "All records as a zone file in the format of BIND.",
+        "operationId": "dns_export",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/zones/{zone}/import": {
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Adds the records of a zone file.",
+        "operationId": "dns_import",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsPlan"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/zones/{zone}/records": {
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "summary": "Adds, changes and removes records, all at once.",
+        "operationId": "change_dns",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsPlan"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dns/zones/{zone}/search": {
+      "post": {
+        "tags": [
+          "dns_api"
+        ],
+        "operationId": "dns_records",
+        "parameters": [
+          {
+            "name": "zone",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DnsQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DnsRecords"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/doctor": {
       "get": {
         "tags": [
@@ -3394,6 +3982,63 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RemoteChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/remote-access/vpn": {
+      "get": {
+        "tags": [
+          "integrations_api"
+        ],
+        "summary": "How the panel can be opened inside of a VPN, without TLS.",
+        "operationId": "vpn_access",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VpnAccess"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "integrations_api"
+        ],
+        "summary": "Works at once.",
+        "operationId": "set_vpn_access",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VpnChange"
               }
             }
           },
@@ -5819,7 +6464,7 @@
           },
           "http": {
             "type": "boolean",
-            "description": "Whether the proxy listens for HTTP, which automatic certificates need."
+            "description": "Whether automatic certificates are possible: the proxy listens for HTTP, or there is a\nDNS provider."
           },
           "https": {
             "type": "boolean",
@@ -7355,6 +8000,1082 @@
           "high"
         ]
       },
+      "DnsAddresses": {
+        "type": "object",
+        "description": "The addresses that the internet sees when this server connects to it.",
+        "required": [
+          "found"
+        ],
+        "properties": {
+          "found": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DnsChange": {
+        "type": "object",
+        "description": "Everything happens, or nothing does. Providers that take one change at a time are brought back\nto where they were when a later one fails.",
+        "properties": {
+          "accept_warnings": {
+            "type": "boolean",
+            "description": "Go on although the preview had warnings."
+          },
+          "add": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsRecord"
+            }
+          },
+          "change": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsReplacement"
+            }
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Only show what would change."
+          },
+          "remove": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsRecord"
+            },
+            "description": "As they were shown. They only go when nobody changed them since."
+          }
+        }
+      },
+      "DnsChoice": {
+        "type": "object",
+        "required": [
+          "value",
+          "label",
+          "link"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string",
+            "description": "Its page for the first step, when that is another one."
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "DnsCredential": {
+        "type": "object",
+        "description": "One value of an account, for example a token.",
+        "required": [
+          "name",
+          "label",
+          "secret",
+          "choices"
+        ],
+        "properties": {
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsChoice"
+            },
+            "description": "The only values that are possible, unless it is empty."
+          },
+          "label": {
+            "type": "string",
+            "example": "API token"
+          },
+          "name": {
+            "type": "string",
+            "example": "token"
+          },
+          "secret": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DnsDifference": {
+        "type": "object",
+        "required": [
+          "action",
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "`add`, `change` or `remove`."
+          },
+          "after": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "before": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "description": "`A`, or `DNSSEC` for example."
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DnsField": {
+        "type": "object",
+        "required": [
+          "name",
+          "number",
+          "min",
+          "max",
+          "choices"
+        ],
+        "properties": {
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The only values that are possible, unless it is empty."
+          },
+          "max": {
+            "type": "number",
+            "format": "double"
+          },
+          "min": {
+            "type": "number",
+            "format": "double"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DnsImport": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "accept_warnings": {
+            "type": "boolean"
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "file": {
+            "type": "string",
+            "description": "In the format of BIND."
+          },
+          "proxied": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DnsLink": {
+        "type": "object",
+        "required": [
+          "domain",
+          "state",
+          "before",
+          "after",
+          "proxied",
+          "proxiable"
+        ],
+        "properties": {
+          "after": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsRecord"
+            }
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsRecord"
+            }
+          },
+          "domain": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "proxiable": {
+            "type": "boolean",
+            "description": "Whether that can be chosen for the records in `after`."
+          },
+          "proxied": {
+            "type": "boolean",
+            "description": "Whether visitors come through the proxy of the provider, now or afterwards."
+          },
+          "state": {
+            "type": "string",
+            "description": "`here`: nothing to do. `add`: the records in `after` are missing. `elsewhere`: the records\nin `before` lead to another place. `manual`: no provider here has the domain, so the records\nin `after` have to be made by hand. `unknown`: a CDN is in front, which hides where it\nleads. `done`: the records were made. `failed`: see `note`.",
+            "example": "add"
+          },
+          "zone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the domain is managed."
+          }
+        }
+      },
+      "DnsLinkRequest": {
+        "type": "object",
+        "description": "Asks where domains lead, or makes them lead to this server.",
+        "required": [
+          "domains"
+        ],
+        "properties": {
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "shop.example.com"
+            ]
+          },
+          "proxied": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether visitors go through the proxy of the provider. Its usual choice when absent."
+          },
+          "replace": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsRecord"
+            },
+            "description": "Records in `before` of the check that may go. Other records that lead elsewhere stay."
+          },
+          "vpn": {
+            "type": "boolean",
+            "description": "To the address of the panel in the VPN, instead of the public addresses. Never proxied."
+          }
+        }
+      },
+      "DnsLinks": {
+        "type": "object",
+        "required": [
+          "domains"
+        ],
+        "properties": {
+          "domains": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsLink"
+            }
+          },
+          "proxy": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DnsProxy",
+                "description": "Present when visitors of one of the domains come through a proxy of the provider. The\napplication has to trust it, or all visitors seem to have the same address."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "DnsNetworks": {
+        "type": "object",
+        "description": "Where visitors come from who pass the proxy of Cloudflare, and who does not know that yet.",
+        "required": [
+          "networks",
+          "apps",
+          "panel"
+        ],
+        "properties": {
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Applications that trust Cloudflare, but not all of its present networks."
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "panel": {
+            "type": "boolean",
+            "description": "Whether that is so for the panel."
+          }
+        }
+      },
+      "DnsNetworksChange": {
+        "type": "object",
+        "description": "Adds the networks that are missing. Without a choice, to everything in [`DnsNetworks`].",
+        "properties": {
+          "accept_loosening": {
+            "type": "boolean"
+          },
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Only show what would change."
+          },
+          "panel": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DnsOverview": {
+        "type": "object",
+        "description": "What is set up, without tokens.",
+        "required": [
+          "addresses",
+          "providers",
+          "kinds"
+        ],
+        "properties": {
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Public addresses of this server."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsProviderKind"
+            },
+            "description": "Every provider that can be connected, and how it does things."
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsProvider"
+            }
+          }
+        }
+      },
+      "DnsPlan": {
+        "type": "object",
+        "description": "What happens at the provider. A rollback of the configuration does not undo it.",
+        "required": [
+          "changes",
+          "warnings",
+          "applied"
+        ],
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsDifference"
+            }
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What to do or know afterwards."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DnsProvider": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why its token cannot be read."
+          },
+          "kind": {
+            "type": "string",
+            "example": "cloudflare"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DnsProviderChange": {
+        "type": "object",
+        "required": [
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "credentials": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "All values in `credentials` of its kind. The present ones stay when it is absent. They are\nnever sent back.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "example": "cloudflare"
+          },
+          "name": {
+            "type": "string",
+            "example": "cloudflare"
+          }
+        }
+      },
+      "DnsProviderKind": {
+        "type": "object",
+        "description": "What is different from provider to provider.",
+        "required": [
+          "kind",
+          "title",
+          "credentials",
+          "steps",
+          "link",
+          "types",
+          "name_label",
+          "value_label",
+          "ttl",
+          "proxy",
+          "tags",
+          "flatten",
+          "dnssec",
+          "sets"
+        ],
+        "properties": {
+          "comment_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent when records cannot have a comment."
+          },
+          "credentials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsCredential"
+            },
+            "description": "What has to be entered to connect it, in the words of the provider."
+          },
+          "dnssec": {
+            "type": "boolean",
+            "description": "Whether DNSSEC can be turned on and off here."
+          },
+          "flatten": {
+            "type": "boolean",
+            "description": "Whether a CNAME can be answered with an IP."
+          },
+          "kind": {
+            "type": "string",
+            "example": "cloudflare"
+          },
+          "link": {
+            "type": "string",
+            "description": "The page where the first step begins."
+          },
+          "name_label": {
+            "type": "string",
+            "description": "What the provider calls the name of a record."
+          },
+          "proxy": {
+            "type": "boolean",
+            "description": "Whether visitors can go through its proxy."
+          },
+          "sets": {
+            "type": "boolean",
+            "description": "Records of the same name and type always have the same TTL."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "How to get that there."
+          },
+          "tags": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string",
+            "example": "Cloudflare"
+          },
+          "ttl": {
+            "$ref": "#/components/schemas/DnsTtl"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsType"
+            },
+            "description": "Kinds of records that can be made."
+          },
+          "value_label": {
+            "type": "string"
+          }
+        }
+      },
+      "DnsProxy": {
+        "type": "object",
+        "description": "Fits in `client_ip` of an application.",
+        "required": [
+          "header",
+          "networks"
+        ],
+        "properties": {
+          "header": {
+            "type": "string",
+            "example": "cf-connecting-ip"
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DnsQuery": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "page": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "From 1.",
+            "minimum": 0
+          },
+          "proxied": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "search": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A part of the name, value or comment."
+          }
+        }
+      },
+      "DnsRecord": {
+        "type": "object",
+        "required": [
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "comment": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "data": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "For kinds with `fields`.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "flatten": {
+            "type": "boolean",
+            "description": "Answer a CNAME with an IP. Only on paid plans."
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Absent for a new one."
+          },
+          "ipv4_only": {
+            "type": "boolean",
+            "description": "The proxy only answers with IPv4."
+          },
+          "ipv6_only": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "example": "A"
+          },
+          "locked": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it can only be changed at the provider."
+          },
+          "modified": {
+            "type": "string",
+            "description": "When it was changed, as the provider writes it."
+          },
+          "name": {
+            "type": "string",
+            "description": "The whole name, only its beginning, or `@` for the domain itself.",
+            "example": "shop.example.com"
+          },
+          "off": {
+            "type": "boolean",
+            "description": "It is turned off at the provider, so nobody gets it as an answer."
+          },
+          "priority": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "proxied": {
+            "type": "boolean"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`name:value`. Only on paid plans."
+          },
+          "ttl": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Seconds, or 1 to let the provider choose.",
+            "minimum": 0
+          }
+        }
+      },
+      "DnsRecords": {
+        "type": "object",
+        "required": [
+          "records",
+          "total",
+          "page",
+          "pages"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsRecord"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "DnsReplacement": {
+        "type": "object",
+        "required": [
+          "before",
+          "after"
+        ],
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/DnsRecord"
+          },
+          "before": {
+            "$ref": "#/components/schemas/DnsRecord",
+            "description": "As it was shown. It only changes when nobody else changed it since."
+          }
+        }
+      },
+      "DnsSettingsChange": {
+        "type": "object",
+        "properties": {
+          "accept_loosening": {
+            "type": "boolean"
+          },
+          "addresses": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Public addresses of this server. When it is absent, they stay as they are."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Only show what would change."
+          },
+          "provider": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DnsProviderChange",
+                "description": "Added, or changed when there is one with this name."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remove": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of a provider that is not used any more. Its records stay."
+          }
+        }
+      },
+      "DnsTest": {
+        "type": "object",
+        "description": "One of both: a provider that is set up, or credentials to try first.",
+        "properties": {
+          "credentials": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Needed with `credentials`, unless there is such a provider already."
+          },
+          "provider": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DnsTtl": {
+        "type": "object",
+        "description": "Seconds that others may remember a record.",
+        "required": [
+          "min",
+          "max",
+          "usual",
+          "automatic"
+        ],
+        "properties": {
+          "automatic": {
+            "type": "boolean",
+            "description": "Whether 1 lets the provider choose."
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "min": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "usual": {
+            "type": "integer",
+            "format": "int32",
+            "description": "For a new record.",
+            "minimum": 0
+          }
+        }
+      },
+      "DnsType": {
+        "type": "object",
+        "required": [
+          "name",
+          "proxiable",
+          "priority",
+          "priority_max",
+          "fields"
+        ],
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsField"
+            },
+            "description": "What `data` consists of. When it is empty, the value is in `content`."
+          },
+          "name": {
+            "type": "string",
+            "example": "MX"
+          },
+          "priority": {
+            "type": "boolean",
+            "description": "Whether `priority` is needed."
+          },
+          "priority_max": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The largest priority that the provider accepts.",
+            "minimum": 0
+          },
+          "proxiable": {
+            "type": "boolean",
+            "description": "Whether visitors can go through the proxy of the provider."
+          }
+        }
+      },
+      "DnsUnlinkRequest": {
+        "type": "object",
+        "description": "Removes the records that Rakitra WAF made for domains that nothing here uses any more.",
+        "required": [
+          "domains"
+        ],
+        "properties": {
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Only show what would go, also for domains that are still used."
+          }
+        }
+      },
+      "DnsZone": {
+        "type": "object",
+        "description": "A domain at a provider.",
+        "required": [
+          "provider",
+          "kind",
+          "name",
+          "status",
+          "paused",
+          "name_servers"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "example": "cloudflare"
+          },
+          "name": {
+            "type": "string",
+            "example": "example.com"
+          },
+          "name_servers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paused": {
+            "type": "boolean",
+            "description": "The proxy is paused for the whole domain."
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "`active` when the internet asks this provider, and `unknown` when that could not be found\nout."
+          }
+        }
+      },
+      "DnsZoneChange": {
+        "type": "object",
+        "description": "What is absent stays as it is.",
+        "properties": {
+          "accept_warnings": {
+            "type": "boolean"
+          },
+          "dnssec": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "dry_run": {
+            "type": "boolean"
+          },
+          "flatten_all": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "DnsZoneDetail": {
+        "type": "object",
+        "required": [
+          "zone",
+          "problems"
+        ],
+        "properties": {
+          "dnssec": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Dnssec"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flatten_all": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether every CNAME is answered with an IP. Only on paid plans, and absent when the provider\ncannot do it."
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What could not be read, and why."
+          },
+          "zone": {
+            "$ref": "#/components/schemas/DnsZone"
+          }
+        }
+      },
+      "DnsZones": {
+        "type": "object",
+        "required": [
+          "zones",
+          "problems"
+        ],
+        "properties": {
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Providers that did not answer, and why."
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DnsZone"
+            }
+          }
+        }
+      },
+      "Dnssec": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "algorithm": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "digest": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "digest_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ds": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "For the company where the domain was bought."
+          },
+          "key_tag": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "description": "`active`, `pending`, `disabled`, `pending-disabled` or `error`."
+          }
+        }
+      },
       "DomainCheck": {
         "type": "object",
         "required": [
@@ -8657,6 +10378,34 @@
           }
         }
       },
+      "Interface": {
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "network",
+          "outgoing"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "example": "10.8.0.1"
+          },
+          "name": {
+            "type": "string",
+            "example": "wg0"
+          },
+          "network": {
+            "type": "string",
+            "description": "The network of the interface.",
+            "example": "10.8.0.0/24"
+          },
+          "outgoing": {
+            "type": "boolean",
+            "description": "The way to the internet, so it is not a VPN."
+          }
+        }
+      },
       "Invitation": {
         "type": "object",
         "description": "What an invitation is for.",
@@ -9356,6 +11105,17 @@
           "pass"
         ]
       },
+      "PanelCertificate": {
+        "type": "string",
+        "description": "Where the certificate of the panel comes from.",
+        "enum": [
+          "keep",
+          "acme",
+          "upload",
+          "files",
+          "own"
+        ]
+      },
       "PasswordChange": {
         "type": "object",
         "required": [
@@ -9937,12 +11697,34 @@
             "type": "boolean",
             "description": "Whether the certificate comes from Let's Encrypt."
           },
+          "acme_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the last attempt to get a certificate from Let's Encrypt failed."
+          },
+          "acme_retry": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "When it is tried again, in milliseconds since 1970."
+          },
           "allow": {
             "type": "array",
             "items": {
               "type": "string"
             },
             "description": "Who may connect. Everyone when it is empty."
+          },
+          "certificate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Paths on the server of the certificate and its key, when they are in the configuration."
           },
           "client_ip_header": {
             "type": "string",
@@ -9967,6 +11749,16 @@
               "null"
             ],
             "description": "SHA-256."
+          },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "description": "`safe` when only private networks may connect, `warning` for chosen public addresses, or\n`danger` when everyone may."
           },
           "listen": {
             "type": "string"
@@ -10004,13 +11796,20 @@
           },
           "acme": {
             "type": "boolean",
-            "description": "Get a certificate from Let's Encrypt."
+            "description": "Get a certificate from Let's Encrypt. Only counts without `source`."
           },
           "allow": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "certificate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Paths on the server, for the source `files`."
           },
           "client_ip_header": {
             "type": [
@@ -10037,6 +11836,12 @@
           "enabled": {
             "type": "boolean"
           },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "listen": {
             "type": "string",
             "description": "IP and port. When it is empty, the address where the proxy accepts HTTPS, or\n`0.0.0.0:9443` when there is none or a name is an IP."
@@ -10048,6 +11853,16 @@
             },
             "description": "Domains or IPs that people use to open the panel."
           },
+          "source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PanelCertificate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "trusted_proxies": {
             "type": [
               "array",
@@ -10057,6 +11872,16 @@
               "type": "string"
             },
             "description": "Addresses of the CDN or proxy in front. When it is absent, they stay as they are."
+          },
+          "upload": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CertificateUpload"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -11743,6 +13568,92 @@
           },
           "yaml": {
             "type": "string"
+          }
+        }
+      },
+      "VpnAccess": {
+        "type": "object",
+        "description": "The panel without TLS, inside of a VPN.",
+        "required": [
+          "interfaces"
+        ],
+        "properties": {
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Interface"
+            },
+            "description": "Private addresses of the server, to choose from."
+          },
+          "open": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/VpnPanel",
+                "description": "Absent when it is closed."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "VpnChange": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "accept_loosening": {
+            "type": "boolean"
+          },
+          "address": {
+            "type": "string",
+            "description": "Address of the server inside of the VPN."
+          },
+          "allow": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Devices or networks of the VPN that may connect."
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Only show what would change."
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VpnPanel": {
+        "type": "object",
+        "required": [
+          "address",
+          "url",
+          "allow"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "allow": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it does not work, for example because the VPN is off. It is tried again."
+          },
+          "url": {
+            "type": "string",
+            "example": "http://10.8.0.1:9180"
           }
         }
       },

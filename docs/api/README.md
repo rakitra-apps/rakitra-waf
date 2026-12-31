@@ -84,6 +84,8 @@ Every operation names the permission it needs. A user gets permissions from thei
 | `advisor:ask` | operator | Ask the AI Advisor |
 | `advisor:chat` | operator | Use the AI chat |
 | `config:write` | admin | Change applications, rules, and settings |
+| `dns:read` | admin | See the DNS records at the provider |
+| `dns:write` | admin | Change DNS records |
 | `audit:read` | admin | Read the audit log |
 | `backup:write` | admin | Make, download, and restore backups |
 | `update:write` | admin | Look for and prepare updates |
@@ -126,7 +128,7 @@ An error has a status code and one field with a sentence:
 | `403` | The permission is missing, or the `Origin` header of a cookie call is wrong | Use a token with the permission named in the error |
 | `404` | There is no such item, or you may not see it | Check the name or ID |
 | `405` | The path exists, but not with this method | Changes always use `POST`, also for removing |
-| `409` | The change weakens protection | Read `error`, then send `"accept_loosening": true` if that is what you want |
+| `409` | The change weakens protection, or a change of DNS has warnings | Read `error`, then send `"accept_loosening": true`, or `"accept_warnings": true` for DNS, if that is what you want |
 | `415` | The `Content-Type` header is missing or wrong | Send `application/json`, or use `--json` |
 | `421` | The `Host` is not known | Use an address from `admin.listen` or `admin.remote.names` |
 | `422` | A value is not valid, or the action is not possible now | `error` names the value |
@@ -171,6 +173,7 @@ The same file is in the repository: [web/openapi.json](../../web/openapi.json).
 - [Updates](updates.md)
 - [Configuration](configuration.md): reload, apply, history, and rollback
 - [Server](server.md): health, version, security check, and cluster
+- [DNS](dns.md): records at a DNS provider
 
 ---
 

@@ -125,7 +125,8 @@ A CDN or load balancer is in front, and Rakitra WAF does not know that it may tr
 |---|---|
 | The domain does not point to this server yet | Change the DNS record, and wait until `dig +short shop.example.com` shows your address |
 | Port 80 is closed | Let's Encrypt visits `http://` on port 80. Open it in the firewall |
-| The domain starts with `*.` | Wildcards are not possible. Use [your own certificate](installation/first-setup.md#your-own-certificate) |
+| The domain starts with `*.` | Connect a [DNS provider](tutorial/web/dns.md#connect-a-provider), or use [your own certificate](installation/first-setup.md#your-own-certificate) |
+| The log says `with DNS records`, or that the credentials were refused | Test the connection under DNS Provider, Provider, and enter new credentials if needed |
 
 After a failure, Rakitra WAF tries again after 5 minutes, and then less and less often, up to 12 hours apart. The reason is in the service log.
 

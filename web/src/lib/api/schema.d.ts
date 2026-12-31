@@ -920,6 +920,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Providers and public addresses, without tokens. */
+        get: operations["dns"];
+        put?: never;
+        /** Changes the configuration. Records stay as they are. */
+        post: operations["set_dns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/addresses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Asks Cloudflare which addresses this server has on the internet. */
+        get: operations["dns_addresses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Where domains lead, and which records are missing. Changes nothing. */
+        post: operations["check_dns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Makes domains lead to this server. Records that lead elsewhere only go when they are in
+         *     `replace`.
+         */
+        post: operations["link_dns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The networks of Cloudflare, and where they are out of date. */
+        get: operations["dns_networks"];
+        put?: never;
+        /** Trusts the networks of Cloudflare, so that the addresses of real visitors are known. */
+        post: operations["trust_dns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Whether a token works. Changes nothing. */
+        post: operations["test_dns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Removes the records that Rakitra WAF made, for domains that nothing here uses any more. */
+        post: operations["unlink_dns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dns_zones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/zones/{zone}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dns_zone"];
+        put?: never;
+        /** Turns DNSSEC or CNAME flattening on or off. */
+        post: operations["set_dns_zone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/zones/{zone}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All records as a zone file in the format of BIND. */
+        get: operations["dns_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/zones/{zone}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds the records of a zone file. */
+        post: operations["dns_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/zones/{zone}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds, changes and removes records, all at once. */
+        post: operations["change_dns"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dns/zones/{zone}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dns_records"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/doctor": {
         parameters: {
             query?: never;
@@ -1337,6 +1561,24 @@ export interface paths {
         put?: never;
         /** Works after the service restarts. */
         post: operations["set_remote_access"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/remote-access/vpn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How the panel can be opened inside of a VPN, without TLS. */
+        get: operations["vpn_access"];
+        put?: never;
+        /** Works at once. */
+        post: operations["set_vpn_access"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2203,7 +2445,10 @@ export interface components {
         AppOptions: {
             /** @description Whether automatic certificates are set up. */
             acme: boolean;
-            /** @description Whether the proxy listens for HTTP, which automatic certificates need. */
+            /**
+             * @description Whether automatic certificates are possible: the proxy listens for HTTP, or there is a
+             *     DNS provider.
+             */
             http: boolean;
             /** @description Whether the proxy listens for HTTPS. */
             https: boolean;
@@ -2821,6 +3066,360 @@ export interface components {
         DetectorName: "command_injection" | "crlf" | "data_leak" | "error_leak" | "ldap_injection" | "malformed_body" | "path_traversal" | "sql_injection" | "ssrf" | "upload" | "webshell" | "xpath_injection" | "xss" | "xxe";
         /** @enum {string} */
         Difficulty: "low" | "medium" | "high";
+        /** @description The addresses that the internet sees when this server connects to it. */
+        DnsAddresses: {
+            found: string[];
+        };
+        /**
+         * @description Everything happens, or nothing does. Providers that take one change at a time are brought back
+         *     to where they were when a later one fails.
+         */
+        DnsChange: {
+            /** @description Go on although the preview had warnings. */
+            accept_warnings?: boolean;
+            add?: components["schemas"]["DnsRecord"][];
+            change?: components["schemas"]["DnsReplacement"][];
+            /** @description Only show what would change. */
+            dry_run?: boolean;
+            /** @description As they were shown. They only go when nobody changed them since. */
+            remove?: components["schemas"]["DnsRecord"][];
+        };
+        DnsChoice: {
+            label: string;
+            /** @description Its page for the first step, when that is another one. */
+            link: string;
+            value: string;
+        };
+        /** @description One value of an account, for example a token. */
+        DnsCredential: {
+            /** @description The only values that are possible, unless it is empty. */
+            choices: components["schemas"]["DnsChoice"][];
+            /** @example API token */
+            label: string;
+            /** @example token */
+            name: string;
+            secret: boolean;
+        };
+        DnsDifference: {
+            /** @description `add`, `change` or `remove`. */
+            action: string;
+            after?: string | null;
+            before?: string | null;
+            /** @description `A`, or `DNSSEC` for example. */
+            kind: string;
+            name: string;
+        };
+        DnsField: {
+            /** @description The only values that are possible, unless it is empty. */
+            choices: string[];
+            /** Format: double */
+            max: number;
+            /** Format: double */
+            min: number;
+            name: string;
+            number: boolean;
+        };
+        DnsImport: {
+            accept_warnings?: boolean;
+            dry_run?: boolean;
+            /** @description In the format of BIND. */
+            file: string;
+            proxied?: boolean;
+        };
+        DnsLink: {
+            after: components["schemas"]["DnsRecord"][];
+            before: components["schemas"]["DnsRecord"][];
+            domain: string;
+            note?: string | null;
+            /** @description Whether that can be chosen for the records in `after`. */
+            proxiable: boolean;
+            /** @description Whether visitors come through the proxy of the provider, now or afterwards. */
+            proxied: boolean;
+            /**
+             * @description `here`: nothing to do. `add`: the records in `after` are missing. `elsewhere`: the records
+             *     in `before` lead to another place. `manual`: no provider here has the domain, so the records
+             *     in `after` have to be made by hand. `unknown`: a CDN is in front, which hides where it
+             *     leads. `done`: the records were made. `failed`: see `note`.
+             * @example add
+             */
+            state: string;
+            /** @description Where the domain is managed. */
+            zone?: string | null;
+        };
+        /** @description Asks where domains lead, or makes them lead to this server. */
+        DnsLinkRequest: {
+            /**
+             * @example [
+             *       "shop.example.com"
+             *     ]
+             */
+            domains: string[];
+            /** @description Whether visitors go through the proxy of the provider. Its usual choice when absent. */
+            proxied?: boolean | null;
+            /** @description Records in `before` of the check that may go. Other records that lead elsewhere stay. */
+            replace?: components["schemas"]["DnsRecord"][];
+            /** @description To the address of the panel in the VPN, instead of the public addresses. Never proxied. */
+            vpn?: boolean;
+        };
+        DnsLinks: {
+            domains: components["schemas"]["DnsLink"][];
+            proxy?: components["schemas"]["DnsProxy"] | null;
+        };
+        /** @description Where visitors come from who pass the proxy of Cloudflare, and who does not know that yet. */
+        DnsNetworks: {
+            /** @description Applications that trust Cloudflare, but not all of its present networks. */
+            apps: string[];
+            networks: string[];
+            /** @description Whether that is so for the panel. */
+            panel: boolean;
+        };
+        /** @description Adds the networks that are missing. Without a choice, to everything in [`DnsNetworks`]. */
+        DnsNetworksChange: {
+            accept_loosening?: boolean;
+            apps?: string[];
+            /** @description Only show what would change. */
+            dry_run?: boolean;
+            panel?: boolean;
+        };
+        /** @description What is set up, without tokens. */
+        DnsOverview: {
+            /** @description Public addresses of this server. */
+            addresses: string[];
+            /** @description Every provider that can be connected, and how it does things. */
+            kinds: components["schemas"]["DnsProviderKind"][];
+            providers: components["schemas"]["DnsProvider"][];
+        };
+        /** @description What happens at the provider. A rollback of the configuration does not undo it. */
+        DnsPlan: {
+            applied: boolean;
+            changes: components["schemas"]["DnsDifference"][];
+            /** @description What to do or know afterwards. */
+            note?: string | null;
+            warnings: string[];
+        };
+        DnsProvider: {
+            /** @description Why its token cannot be read. */
+            error?: string | null;
+            /** @example cloudflare */
+            kind: string;
+            name: string;
+        };
+        DnsProviderChange: {
+            /**
+             * @description All values in `credentials` of its kind. The present ones stay when it is absent. They are
+             *     never sent back.
+             */
+            credentials?: {
+                [key: string]: string;
+            } | null;
+            /** @example cloudflare */
+            kind: string;
+            /** @example cloudflare */
+            name: string;
+        };
+        /** @description What is different from provider to provider. */
+        DnsProviderKind: {
+            /** @description Absent when records cannot have a comment. */
+            comment_label?: string | null;
+            /** @description What has to be entered to connect it, in the words of the provider. */
+            credentials: components["schemas"]["DnsCredential"][];
+            /** @description Whether DNSSEC can be turned on and off here. */
+            dnssec: boolean;
+            /** @description Whether a CNAME can be answered with an IP. */
+            flatten: boolean;
+            /** @example cloudflare */
+            kind: string;
+            /** @description The page where the first step begins. */
+            link: string;
+            /** @description What the provider calls the name of a record. */
+            name_label: string;
+            /** @description Whether visitors can go through its proxy. */
+            proxy: boolean;
+            /** @description Records of the same name and type always have the same TTL. */
+            sets: boolean;
+            /** @description How to get that there. */
+            steps: string[];
+            tags: boolean;
+            /** @example Cloudflare */
+            title: string;
+            ttl: components["schemas"]["DnsTtl"];
+            /** @description Kinds of records that can be made. */
+            types: components["schemas"]["DnsType"][];
+            value_label: string;
+        };
+        /** @description Fits in `client_ip` of an application. */
+        DnsProxy: {
+            /** @example cf-connecting-ip */
+            header: string;
+            networks: string[];
+        };
+        DnsQuery: {
+            kind?: string | null;
+            /**
+             * Format: int32
+             * @description From 1.
+             */
+            page?: number | null;
+            proxied?: boolean | null;
+            /** @description A part of the name, value or comment. */
+            search?: string | null;
+        };
+        DnsRecord: {
+            comment?: string;
+            content?: string;
+            /** @description For kinds with `fields`. */
+            data?: {
+                [key: string]: unknown;
+            } | null;
+            /** @description Answer a CNAME with an IP. Only on paid plans. */
+            flatten?: boolean;
+            /** @description Absent for a new one. */
+            id?: string | null;
+            /** @description The proxy only answers with IPv4. */
+            ipv4_only?: boolean;
+            ipv6_only?: boolean;
+            /** @example A */
+            kind: string;
+            /** @description Why it can only be changed at the provider. */
+            locked?: string | null;
+            /** @description When it was changed, as the provider writes it. */
+            modified?: string;
+            /**
+             * @description The whole name, only its beginning, or `@` for the domain itself.
+             * @example shop.example.com
+             */
+            name: string;
+            /** @description It is turned off at the provider, so nobody gets it as an answer. */
+            off?: boolean;
+            /** Format: int32 */
+            priority?: number | null;
+            proxied?: boolean;
+            /** @description `name:value`. Only on paid plans. */
+            tags?: string[];
+            /**
+             * Format: int32
+             * @description Seconds, or 1 to let the provider choose.
+             */
+            ttl?: number;
+        };
+        DnsRecords: {
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pages: number;
+            records: components["schemas"]["DnsRecord"][];
+            /** Format: int64 */
+            total: number;
+        };
+        DnsReplacement: {
+            after: components["schemas"]["DnsRecord"];
+            /** @description As it was shown. It only changes when nobody else changed it since. */
+            before: components["schemas"]["DnsRecord"];
+        };
+        DnsSettingsChange: {
+            accept_loosening?: boolean;
+            /** @description Public addresses of this server. When it is absent, they stay as they are. */
+            addresses?: string[] | null;
+            /** @description Only show what would change. */
+            dry_run?: boolean;
+            provider?: components["schemas"]["DnsProviderChange"] | null;
+            /** @description Name of a provider that is not used any more. Its records stay. */
+            remove?: string | null;
+        };
+        /** @description One of both: a provider that is set up, or credentials to try first. */
+        DnsTest: {
+            credentials?: {
+                [key: string]: string;
+            } | null;
+            /** @description Needed with `credentials`, unless there is such a provider already. */
+            kind?: string | null;
+            provider?: string | null;
+        };
+        /** @description Seconds that others may remember a record. */
+        DnsTtl: {
+            /** @description Whether 1 lets the provider choose. */
+            automatic: boolean;
+            /** Format: int32 */
+            max: number;
+            /** Format: int32 */
+            min: number;
+            /**
+             * Format: int32
+             * @description For a new record.
+             */
+            usual: number;
+        };
+        DnsType: {
+            /** @description What `data` consists of. When it is empty, the value is in `content`. */
+            fields: components["schemas"]["DnsField"][];
+            /** @example MX */
+            name: string;
+            /** @description Whether `priority` is needed. */
+            priority: boolean;
+            /**
+             * Format: int32
+             * @description The largest priority that the provider accepts.
+             */
+            priority_max: number;
+            /** @description Whether visitors can go through the proxy of the provider. */
+            proxiable: boolean;
+        };
+        /** @description Removes the records that Rakitra WAF made for domains that nothing here uses any more. */
+        DnsUnlinkRequest: {
+            domains: string[];
+            /** @description Only show what would go, also for domains that are still used. */
+            dry_run?: boolean;
+        };
+        /** @description A domain at a provider. */
+        DnsZone: {
+            /** @example cloudflare */
+            kind: string;
+            /** @example example.com */
+            name: string;
+            name_servers: string[];
+            /** @description The proxy is paused for the whole domain. */
+            paused: boolean;
+            provider: string;
+            /**
+             * @description `active` when the internet asks this provider, and `unknown` when that could not be found
+             *     out.
+             */
+            status: string;
+        };
+        /** @description What is absent stays as it is. */
+        DnsZoneChange: {
+            accept_warnings?: boolean;
+            dnssec?: boolean | null;
+            dry_run?: boolean;
+            flatten_all?: boolean | null;
+        };
+        DnsZoneDetail: {
+            dnssec?: components["schemas"]["Dnssec"] | null;
+            /**
+             * @description Whether every CNAME is answered with an IP. Only on paid plans, and absent when the provider
+             *     cannot do it.
+             */
+            flatten_all?: boolean | null;
+            /** @description What could not be read, and why. */
+            problems: string[];
+            zone: components["schemas"]["DnsZone"];
+        };
+        DnsZones: {
+            /** @description Providers that did not answer, and why. */
+            problems: string[];
+            zones: components["schemas"]["DnsZone"][];
+        };
+        Dnssec: {
+            algorithm?: string | null;
+            digest?: string | null;
+            digest_type?: string | null;
+            /** @description For the company where the domain was bought. */
+            ds?: string | null;
+            /** Format: int32 */
+            key_tag?: number | null;
+            /** @description `active`, `pending`, `disabled`, `pending-disabled` or `error`. */
+            status: string;
+        };
         DomainCheck: {
             /** @description What DNS says. Empty when the name is not known. */
             addresses: string[];
@@ -3340,6 +3939,19 @@ export interface components {
             notifications: components["schemas"]["Notifications"];
             syslog?: components["schemas"]["Syslog"] | null;
         };
+        Interface: {
+            /** @example 10.8.0.1 */
+            address: string;
+            /** @example wg0 */
+            name: string;
+            /**
+             * @description The network of the interface.
+             * @example 10.8.0.0/24
+             */
+            network: string;
+            /** @description The way to the internet, so it is not a VPN. */
+            outgoing: boolean;
+        };
         /** @description What an invitation is for. */
         Invitation: {
             /** @description Absent when the first administrator chooses it. */
@@ -3622,6 +4234,11 @@ export interface components {
         };
         /** @enum {string} */
         OnEngineError: "reject" | "pass";
+        /**
+         * @description Where the certificate of the panel comes from.
+         * @enum {string}
+         */
+        PanelCertificate: "keep" | "acme" | "upload" | "files" | "own";
         PasswordChange: {
             current: string;
             password: string;
@@ -3816,8 +4433,17 @@ export interface components {
         RemoteAccess: {
             /** @description Whether the certificate comes from Let's Encrypt. */
             acme: boolean;
+            /** @description Why the last attempt to get a certificate from Let's Encrypt failed. */
+            acme_error?: string | null;
+            /**
+             * Format: int64
+             * @description When it is tried again, in milliseconds since 1970.
+             */
+            acme_retry?: number | null;
             /** @description Who may connect. Everyone when it is empty. */
             allow: string[];
+            /** @description Paths on the server of the certificate and its key, when they are in the configuration. */
+            certificate?: string | null;
             /** @description Header in which they say it. */
             client_ip_header?: string;
             /** Format: int32 */
@@ -3825,6 +4451,12 @@ export interface components {
             error?: string | null;
             /** @description SHA-256. */
             fingerprint?: string | null;
+            key?: string | null;
+            /**
+             * @description `safe` when only private networks may connect, `warning` for chosen public addresses, or
+             *     `danger` when everyone may.
+             */
+            level?: string;
             listen: string;
             /** @description Browsers warn about a certificate that the server made itself. */
             own_certificate: boolean;
@@ -3835,15 +4467,18 @@ export interface components {
         };
         RemoteChange: {
             accept_loosening?: boolean;
-            /** @description Get a certificate from Let's Encrypt. */
+            /** @description Get a certificate from Let's Encrypt. Only counts without `source`. */
             acme?: boolean;
             allow?: string[];
+            /** @description Paths on the server, for the source `files`. */
+            certificate?: string | null;
             /** @description Header with the address of the visitor. When it is absent, it stays as it is. */
             client_ip_header?: string | null;
             consent?: components["schemas"]["AcmeConsent"] | null;
             /** @description Only show what would change. */
             dry_run?: boolean;
             enabled: boolean;
+            key?: string | null;
             /**
              * @description IP and port. When it is empty, the address where the proxy accepts HTTPS, or
              *     `0.0.0.0:9443` when there is none or a name is an IP.
@@ -3851,8 +4486,10 @@ export interface components {
             listen: string;
             /** @description Domains or IPs that people use to open the panel. */
             names: string[];
+            source?: components["schemas"]["PanelCertificate"] | null;
             /** @description Addresses of the CDN or proxy in front. When it is absent, they stay as they are. */
             trusted_proxies?: string[] | null;
+            upload?: components["schemas"]["CertificateUpload"] | null;
         };
         /** @description Recorded requests under the active and another configuration. No request is sent anywhere. */
         Replay: {
@@ -4442,6 +5079,30 @@ export interface components {
             exceptions: string[];
             version: components["schemas"]["Version"];
             yaml: string;
+        };
+        /** @description The panel without TLS, inside of a VPN. */
+        VpnAccess: {
+            /** @description Private addresses of the server, to choose from. */
+            interfaces: components["schemas"]["Interface"][];
+            open?: components["schemas"]["VpnPanel"] | null;
+        };
+        VpnChange: {
+            accept_loosening?: boolean;
+            /** @description Address of the server inside of the VPN. */
+            address?: string;
+            /** @description Devices or networks of the VPN that may connect. */
+            allow?: string[];
+            /** @description Only show what would change. */
+            dry_run?: boolean;
+            enabled: boolean;
+        };
+        VpnPanel: {
+            address: string;
+            allow: string[];
+            /** @description Why it does not work, for example because the VPN is off. It is tried again. */
+            error?: string | null;
+            /** @example http://10.8.0.1:9180 */
+            url: string;
         };
         /** @description Admits a limited number of visitors and lets the others wait (AB-06). */
         WaitingRoomConfig: {
@@ -6291,6 +6952,466 @@ export interface operations {
             };
         };
     };
+    dns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsOverview"];
+                };
+            };
+        };
+    };
+    set_dns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsSettingsChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    dns_addresses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsAddresses"];
+                };
+            };
+        };
+    };
+    check_dns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsLinkRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsLinks"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    link_dns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsLinkRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsLinks"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    dns_networks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsNetworks"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    trust_dns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsNetworksChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    test_dns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsTest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    unlink_dns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsUnlinkRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsPlan"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    dns_zones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsZones"];
+                };
+            };
+        };
+    };
+    dns_zone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsZoneDetail"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    set_dns_zone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsZoneChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsPlan"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    dns_export: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    dns_import: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsImport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsPlan"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    change_dns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsPlan"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    dns_records: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DnsQuery"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DnsRecords"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
     examine: {
         parameters: {
             query?: never;
@@ -7040,6 +8161,56 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RemoteChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    vpn_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VpnAccess"];
+                };
+            };
+        };
+    };
+    set_vpn_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VpnChange"];
             };
         };
         responses: {

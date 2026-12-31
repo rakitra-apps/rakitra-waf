@@ -20,7 +20,7 @@ The names below work in the file and in [`rakitra-waf app set`](../tutorial/cli/
 | Setting | Default | Meaning |
 |---|---|---|
 | `name` | required | Short name, used in commands and events |
-| `domains` | required | Domains that visitors use. Wildcards such as `*.example.com` are not possible |
+| `domains` | required | Domains that visitors use. `*.example.com` covers every name with one more part, such as `a.example.com`, but not `example.com` or `a.b.example.com`. A full name in another application goes first |
 | `upstreams` | required | Where the application runs, see [Upstreams](#upstreams) |
 | `mode` | `detect` | `detect` only records, `block` refuses attacks, `off` inspects nothing |
 | `threshold` | `5` | Score at which a request is blocked. Higher blocks less |

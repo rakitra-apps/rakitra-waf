@@ -36,6 +36,7 @@ export const badges = {
   spike: { symbol: '⚠', text: t('Block spike'), color: attention },
   upstream: { symbol: '✕', text: t('Upstream down'), color: bad },
   recovered: { symbol: '✓', text: t('Recovered'), color: good },
+  networks: { symbol: '⚠', text: 'Cloudflare', color: attention },
   certificate: { symbol: '⚠', text: t('Certificate'), color: attention },
 };
 

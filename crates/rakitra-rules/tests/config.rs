@@ -320,6 +320,37 @@ fn explains_broken_protection() {
 }
 
 #[test]
+fn never_opens_the_panel_without_tls_to_the_internet() {
+    let parse = |address: &str, allow: &str| {
+        Config::parse(&format!(
+            "version: 1\nproxy: {{listen: ['0.0.0.0:80']}}\nadmin: {{vpn: {{address: '{address}', allow: [{allow}]}}}}\n\
+             apps: [{{name: shop, domains: [shop.test], upstreams: ['127.0.0.1:1']}}]"
+        ))
+    };
+    for (address, allow) in [
+        ("10.8.0.1", "10.8.0.2/32"),
+        ("100.101.102.103", "100.64.0.0/10"),
+        ("fd7a::1", "'fd7a::/48'"),
+    ] {
+        let config = parse(address, allow);
+        assert!(config.is_ok(), "{address}: {config:?}");
+    }
+    for (address, allow, expected) in [
+        ("0.0.0.0", "10.8.0.0/24", "private address"),
+        ("::", "10.8.0.0/24", "private address"),
+        ("203.0.113.5", "10.8.0.0/24", "private address"),
+        ("127.0.0.1", "127.0.0.0/8", "must differ"),
+        ("10.8.0.1", "", "allow is empty"),
+        ("10.8.0.1", "203.0.113.7/32", "not a private network"),
+        ("10.8.0.1", "0.0.0.0/0", "not a private network"),
+        ("10.8.0.1", "10.0.0.0/7", "not a private network"),
+    ] {
+        let error = parse(address, allow).unwrap_err().to_string();
+        assert!(error.contains(expected), "{address} {allow}: {error}");
+    }
+}
+
+#[test]
 fn explains_broken_remote_access() {
     for (remote, expected) in [
         ("listen: '0.0.0.0:9443', names: []", "names is empty"),
@@ -349,4 +380,74 @@ fn explains_broken_remote_access() {
         let error = Config::parse(&yaml).unwrap_err().to_string();
         assert!(error.contains(expected), "{remote}: {error}");
     }
+}
+
+const DNS: &str = "dns: {providers: [{name: main, kind: cloudflare, token_file: /t}]}";
+
+#[test]
+fn checks_dns_settings() {
+    for (dns, expected) in [
+        ("{addresses: [10.0.0.1]}", "is not public"),
+        ("{addresses: [0.0.0.0]}", "is not public"),
+        (
+            "{providers: [{name: 'a b', kind: cloudflare, token_file: /t}]}",
+            "may only have",
+        ),
+        (
+            "{providers: [{name: a, kind: cloudflare, token_file: /t}, \
+             {name: a, kind: cloudflare, token_file: /t}]}",
+            "used twice",
+        ),
+        // The token would be readable on the way.
+        (
+            "{providers: [{name: a, kind: cloudflare, token_file: /t, api: 'http://x.test'}]}",
+            "https://",
+        ),
+    ] {
+        let found = problems(&format!(
+            "version: 1\nproxy: {{listen: ['0.0.0.0:80']}}\ndns: {dns}"
+        ));
+        assert_eq!(found.len(), 1, "{dns}: {found:?}");
+        assert!(found[0].contains(expected), "{dns}: {found:?}");
+    }
+}
+
+#[test]
+fn a_wildcard_covers_one_label() {
+    let text = "version: 1\nproxy: {listen: ['0.0.0.0:80']}\napps:\n\
+                - {name: all, domains: ['*.a.test'], upstreams: ['x:1']}\n\
+                - {name: one, domains: [one.a.test], upstreams: ['x:1']}";
+    let snapshot = Snapshot::compile(&Config::parse(text).unwrap()).unwrap();
+    let app = |host: &str| {
+        snapshot
+            .find(host)
+            .map(|at| &*snapshot.apps[at].config.name)
+    };
+    assert_eq!(app("x.a.test"), Some("all"));
+    assert_eq!(app("ONE.a.test"), Some("one"));
+    assert_eq!(app("a.test"), None);
+    assert_eq!(app("x.y.a.test"), None);
+    for name in ["a.*.test", "*", "x*.a.test"] {
+        let wrong = text.replace("*.a.test", name);
+        assert!(Config::parse(&wrong).is_err(), "{name}");
+    }
+}
+
+#[test]
+fn some_certificates_need_a_dns_provider() {
+    let config = |listen: &str, challenge: &str, domain: &str, dns: &str| {
+        Config::parse(&format!(
+            "version: 1\nproxy: {{{listen}, listen_tls: ['0.0.0.0:443']}}\n\
+             acme: {{accept_terms: true, challenge: {challenge}}}\n{dns}\napps:\n\
+             - {{name: a, domains: ['{domain}'], upstreams: ['x:1'], tls: {{acme: true}}}}"
+        ))
+    };
+    let http = "listen: ['0.0.0.0:80']";
+    assert!(config(http, "auto", "a.test", "").is_ok());
+    assert!(config(http, "auto", "*.a.test", "").is_err());
+    assert!(config(http, "auto", "*.a.test", DNS).is_ok());
+    assert!(config(http, "http", "*.a.test", DNS).is_err());
+    assert!(config(http, "dns", "a.test", "").is_err());
+    assert!(config("listen: []", "auto", "a.test", "").is_err());
+    assert!(config("listen: []", "auto", "a.test", DNS).is_ok());
 }

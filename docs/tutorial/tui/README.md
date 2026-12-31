@@ -30,10 +30,11 @@ Read [Getting started](getting-started.md) first, and keep [Keys and commands](k
 | Make and restore a backup | [Backup and restore](backup-and-restore.md) | `5` Server, Backup |
 | Let other computers connect | [Getting started](getting-started.md#allow-other-computers) | `5` Server, Remote access |
 | Install a new version | [Updates](updates.md) | `5` Server, Updates |
-| Manage people and programs, and see who did what | [Users, tokens, and audit](users-tokens-and-audit.md) | `6` Settings, Users, API tokens, and Audit log |
-| Get alerts, and connect Prometheus or a log server | [Notifications, metrics, and syslog](notifications-metrics-and-syslog.md) | `6` Settings, Notifications, and `5` Server, Monitoring |
-| Choose what is kept and hidden | [Data and privacy](data-and-privacy.md) | `6` Settings, Data and privacy |
-| Go back to an old version of the settings | [Configuration and history](configuration-and-history.md) | `6` Settings, Configuration |
+| Manage people and programs, and see who did what | [Users, tokens, and audit](users-tokens-and-audit.md) | `7` Settings, Users, API tokens, and Audit log |
+| Get alerts, and connect Prometheus or a log server | [Notifications, metrics, and syslog](notifications-metrics-and-syslog.md) | `7` Settings, Notifications, and `5` Server, Monitoring |
+| Let domains lead here, and manage DNS records | [DNS](dns.md) | `6` DNS |
+| Choose what is kept and hidden | [Data and privacy](data-and-privacy.md) | `7` Settings, Data and privacy |
+| Go back to an old version of the settings | [Configuration and history](configuration-and-history.md) | `7` Settings, Configuration |
 
 ---
 

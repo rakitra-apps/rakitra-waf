@@ -227,7 +227,7 @@ rakitra-waf token add deploy --scope apps:read --scope apps:mode --expires 30d
 
 ```console
 $ rakitra-waf token add bad --scope accounts:write --expires 90d
-Failed: unknown permission "accounts:write". Choose from apps:read, apps:mode, rules:read, access:read, access:write, events:read, events:write, exceptions:read, exceptions:write, replay, config:read, config:write, doctor:read, audit:read, advisor:ask, advisor:chat, backup:write, update:write
+Failed: unknown permission "accounts:write". Choose from apps:read, apps:mode, rules:read, access:read, access:write, events:read, events:write, exceptions:read, exceptions:write, replay, config:read, config:write, doctor:read, audit:read, advisor:ask, advisor:chat, backup:write, update:write, dns:read, dns:write
 ```
 
 The [HTTP API](../../api/README.md) and the CLI on [another computer](getting-started.md#in-a-script) both take the token.

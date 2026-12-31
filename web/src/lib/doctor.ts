@@ -38,6 +38,14 @@ const words: Record<string, Words> = {
     fix: t('Add the addresses of your CDN or proxy under “Trusted proxies”.'),
     tab: ['proxy', t('Connection')],
   },
+  'The panel is open without TLS outside of the VPN': {
+    title: t('The panel is open without encryption outside of the VPN'),
+    fix: t('Under Remote access, choose the address of this server in the VPN, or close it there.'),
+  },
+  'The panel cannot be opened in the VPN': {
+    title: t('The panel cannot be opened in the VPN'),
+    fix: t('Turn on the VPN on this server, or choose another address under Remote access. It is tried again by itself.'),
+  },
   'No HTTPS': {
     title: t('The connection is not encrypted'),
     fix: t('Turn on HTTPS. A free certificate can be requested for you.'),
@@ -79,6 +87,11 @@ const words: Record<string, Words> = {
     fix: t('Turn off “Let requests through when inspection fails”.'),
     tab: ['detection', t('Detection')],
   },
+  'The DNS provider cannot be used': { title: t('The DNS provider refuses the token') },
+  'New addresses of Cloudflare are not trusted yet': { title: t('New addresses of Cloudflare are not trusted yet') },
+  'A domain does not lead to this server': { title: t('A domain does not lead to this server') },
+  'A DNS record shows the address of this server': { title: t('A DNS record shows the address of this server') },
+  'DNS could not be checked': { title: t('DNS could not be checked') },
   'No attack detectors are active': { title: t('Nothing looks for attacks') },
   'Exceptions expiring soon': {
     title: t('An exception ends soon'),

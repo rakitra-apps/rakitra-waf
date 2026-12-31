@@ -195,7 +195,7 @@ pub fn setting_of(rule: &str) -> Option<Setting> {
 }
 
 /// `(action, what someone did)`, for a sentence that starts with their name.
-const ACTIONS: [(&str, &str); 63] = [
+const ACTIONS: [(&str, &str); 72] = [
     ("login", "signed in"),
     ("logout", "signed out"),
     ("denied", "tried something that is not allowed"),
@@ -245,6 +245,15 @@ const ACTIONS: [(&str, &str); 63] = [
         "remote-access.change",
         "changed access from other computers",
     ),
+    ("vpn-access.change", "changed the panel in the VPN"),
+    ("dns.settings", "changed the DNS providers"),
+    ("dns.test", "tested a DNS provider"),
+    ("dns.add", "added a DNS record"),
+    ("dns.link", "pointed a domain to this server"),
+    ("dns.trust", "trusted the addresses of Cloudflare"),
+    ("dns.change", "changed DNS"),
+    ("dns.remove", "removed a DNS record"),
+    ("dns.import", "imported DNS records"),
     ("integrations.test", "sent a test message"),
     ("advisor.ask", "asked the AI Advisor"),
     ("advisor.chat", "asked the AI chat"),
@@ -278,7 +287,7 @@ pub fn did<'a>(action: &'a str, result: &str) -> &'a str {
 }
 
 /// The start of the actions, for the filter.
-pub const AREAS: [(&str, &str); 24] = [
+pub const AREAS: [(&str, &str); 26] = [
     ("", "Everything"),
     ("login", "Signing in"),
     ("denied", "Not allowed"),
@@ -297,6 +306,8 @@ pub const AREAS: [(&str, &str); 24] = [
     ("notifications.", "Notifications"),
     ("syslog.", "Log server"),
     ("remote-access.", "Remote access"),
+    ("vpn-access.", "Panel in the VPN"),
+    ("dns.", "DNS"),
     ("metrics.", "Monitoring"),
     ("advisor.", "AI Advisor"),
     ("backup.", "Backups"),

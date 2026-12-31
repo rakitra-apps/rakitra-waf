@@ -40,6 +40,7 @@ The program contains work by other people, with licenses that can be combined wi
 |---|---|---|
 | Inter and IBM Plex Mono | SIL Open Font License 1.1 | Letters in the web panel |
 | Noto Sans and Noto Sans SC | SIL Open Font License 1.1 | Letters in PDF reports. The texts are next to the [fonts](../crates/rakitra-control/src/report/fonts) |
+| Logos of DNS providers, from [SVG Logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org), and [Lobe Icons](https://github.com/lobehub/lobe-icons) | CC0 1.0, and MIT for Tencent Cloud | To recognize a provider in the web panel. The names and logos are trademarks of their owners, who have no part in Rakitra WAF |
 | World map from Natural Earth | Public domain | Map on the home page of the panel |
 | Rust libraries | Apache-2.0, MIT, BSD, ISC, and similar | [deny.toml](../deny.toml) lists the licenses that are allowed, and `Cargo.lock` lists the libraries |
 | JavaScript libraries and Tailwind CSS | MIT and ISC | Web panel |

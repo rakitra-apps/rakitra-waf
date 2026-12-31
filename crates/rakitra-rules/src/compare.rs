@@ -8,7 +8,7 @@ use ipnet::IpNet;
 
 use crate::config::{
     AccessDefault, AppConfig, Config, EndpointConfig, ModeName, OnEngineError, RemoteConfig,
-    RuleAction, RuleConfig,
+    RuleAction, RuleConfig, VpnConfig,
 };
 
 /// Explains in the user's language how `new` is weaker than `old`. Empty when it is not.
@@ -71,6 +71,7 @@ pub fn loosened(old: &Config, new: &Config) -> Vec<String> {
         new.admin.remote.as_ref(),
         &mut found,
     );
+    vpn(old.admin.vpn.as_ref(), new.admin.vpn.as_ref(), &mut found);
     let open = |config: &Config| {
         let listen = config.metrics.as_ref().map(|metrics| metrics.listen);
         listen.filter(|address| !address.ip().is_loopback())
@@ -116,6 +117,29 @@ fn kept(old: &Config, new: &Config, found: &mut Vec<String>) {
     }
 }
 
+const EVERYONE: &str = "admin.remote.allow is empty, so any address may connect";
+
+/// More people can try to log in, and there is no TLS.
+fn vpn(old: Option<&VpnConfig>, new: Option<&VpnConfig>, found: &mut Vec<String>) {
+    let Some(new) = new else { return };
+    let Some(old) = old.filter(|old| old.address == new.address) else {
+        found.push(format!(
+            "the panel is open to the VPN at {}, without TLS",
+            new.address
+        ));
+        return;
+    };
+    let known = |network: &IpNet| old.allow.iter().any(|old| old.contains(network));
+    let more = new.allow.iter().filter(|network| !known(network));
+    let more: Vec<_> = more.map(ToString::to_string).collect();
+    if !more.is_empty() {
+        found.push(format!(
+            "admin.vpn.allow has more entries: {}",
+            more.join(", ")
+        ));
+    }
+}
+
 /// More people can try to log in.
 fn remote(old: Option<&RemoteConfig>, new: Option<&RemoteConfig>, found: &mut Vec<String>) {
     let open = |remote: &&RemoteConfig| !remote.listen.ip().is_loopback();
@@ -125,6 +149,9 @@ fn remote(old: Option<&RemoteConfig>, new: Option<&RemoteConfig>, found: &mut Ve
             "the panel is open to other computers at {}",
             new.listen
         ));
+        if new.allow.is_empty() {
+            found.push(EVERYONE.into());
+        }
         return;
     };
     // Each of them can say that a visitor has an address that is allowed.
@@ -142,7 +169,7 @@ fn remote(old: Option<&RemoteConfig>, new: Option<&RemoteConfig>, found: &mut Ve
         return;
     }
     if new.allow.is_empty() {
-        found.push("admin.remote.allow is empty, so any address may connect".into());
+        found.push(EVERYONE.into());
     } else {
         let known = |network: &&IpNet| old.allow.iter().any(|old| old.contains(*network));
         let more: Vec<_> = new.allow.iter().filter(|network| !known(network)).collect();
@@ -482,6 +509,20 @@ rules:
             assert!(loosened(new, old).is_empty());
         }
         assert!(loosened(&closed, &local).is_empty());
+        // Whoever opens it for everyone is told so.
+        assert_eq!(loosened(&closed, &everyone).len(), 2);
+
+        let vpn = |address: &str, allow: &str| {
+            config(&format!("vpn: {{address: {address}, allow: [{allow}]}}"))
+        };
+        let laptop = vpn("10.8.0.1", "10.8.0.2/32");
+        let network = vpn("10.8.0.1", "10.8.0.0/24");
+        let moved = vpn("10.9.0.1", "10.8.0.2/32");
+        for (old, new) in [(&closed, &laptop), (&laptop, &network), (&laptop, &moved)] {
+            assert_eq!(loosened(old, new).len(), 1);
+        }
+        assert!(loosened(&network, &laptop).is_empty());
+        assert!(loosened(&laptop, &closed).is_empty());
     }
 
     #[test]

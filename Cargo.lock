@@ -3276,6 +3276,7 @@ version = "1.2.1"
 dependencies = [
  "arc-swap",
  "argon2",
+ "async-trait",
  "axum",
  "base64 0.23.1",
  "flate2",
@@ -3287,6 +3288,7 @@ dependencies = [
  "hyper-util",
  "ipnet",
  "jiff",
+ "nix",
  "openssl",
  "pdf-writer",
  "qrcode",

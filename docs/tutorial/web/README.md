@@ -27,6 +27,7 @@ Read [Getting started](getting-started.md) first. It explains how to open the pa
 | Install a new version | [Updates](updates.md) | Server, Updates |
 | Manage people and programs, and see who did what | [Users, tokens, and audit](users-tokens-and-audit.md) | Settings, Users |
 | Get alerts, and connect Prometheus or a log server | [Notifications, metrics, and syslog](notifications-metrics-and-syslog.md) | Settings, Notifications, and Server, Monitoring |
+| Let domains lead here, and manage DNS records | [DNS](dns.md) | DNS Provider |
 | Choose what is kept and hidden | [Data and privacy](data-and-privacy.md) | Settings, Data and privacy |
 | Go back to an old version of the settings | [Configuration and history](configuration-and-history.md) | Settings, Configuration |
 

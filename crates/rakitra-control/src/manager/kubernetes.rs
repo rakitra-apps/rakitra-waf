@@ -56,6 +56,7 @@ impl Api {
         let (status, body) = outgoing::call(Call {
             url: &format!("{}{path}", self.base),
             headers: &[("authorization", format!("Bearer {token}"))],
+            method: None,
             body: None,
             ca: Some(&ca),
             limit: MOST,

@@ -20,6 +20,7 @@ use ratatui::text::{Line, Span};
 use serde_json::{Value, json};
 
 use super::apps::{Check, mode_form, removal, state};
+use super::links::{Links, forget, marked};
 use super::replay::Run;
 use super::rules::RuleView;
 use super::wizard::answer_line;
@@ -760,6 +761,10 @@ fn turned(options: Options, now: &Value, forward: bool) -> Value {
     }
 }
 
+fn domains(settings: &Value) -> Vec<String> {
+    serde_json::from_value(settings["domains"].clone()).unwrap_or_default()
+}
+
 impl AppView {
     pub fn new(name: &str) -> Self {
         Self {
@@ -1277,7 +1282,18 @@ impl AppView {
         let (draft, extras) = (Rc::clone(&self.draft), Rc::clone(&self.extras));
         let saved = self.saved.clone();
         let title = format!("Save {name}");
+        let (before, after) = (domains(&saved), domains(&change.settings));
+        let only = |some: &[String], other: &[String]| -> Vec<String> {
+            let some = some.iter().filter(|name| !other.contains(name));
+            some.cloned().collect()
+        };
+        let (come, gone) = (only(&after, &before), only(&before, &after));
+        let old = Rc::new(RefCell::new(Vec::new()));
+        let records = Rc::clone(&old);
         let review = Review::new(title, name.clone(), async move |client, step: Step| {
+            if step.dry_run {
+                *records.borrow_mut() = marked(&client, &gone).await;
+            }
             let change = AppChange {
                 dry_run: step.dry_run,
                 accept_loosening: step.accept_loosening,
@@ -1285,10 +1301,17 @@ impl AppView {
             };
             client.set_app(&name, &change).await
         });
-        cx.push(review.then(move |_| {
+        cx.push(review.then(move |cx| {
             // Unchanged, so that it is replaced by what the server has now.
             *draft.borrow_mut() = saved;
             *extras.borrow_mut() = Extras::default();
+            if !come.is_empty() {
+                cx.push(Links::look(come));
+            }
+            let old = old.take();
+            if !old.is_empty() {
+                cx.push(forget(old));
+            }
         }));
     }
 
@@ -1363,6 +1386,7 @@ impl AppView {
                 });
             }
             (KeyCode::Char('n'), _) => match self.tab {
+                SUMMARY => cx.push(Links::look(domains(&self.saved))),
                 PROXY => self.upstream_form(None, cx),
                 DETECTION => self.endpoint_form(None, cx),
                 LIMITS => self.rate_form(None, cx),
@@ -1371,7 +1395,7 @@ impl AppView {
             (KeyCode::Char('g'), _) if self.tab == LIMITS => self.login_form(None, cx),
             (KeyCode::Char('d'), Some(item)) => return self.remove_selected(&item),
             (KeyCode::Char('d'), None) if self.tab == SUMMARY => {
-                cx.push(removal(self.name.clone()).then(Cx::close));
+                cx.push(removal(self.name.clone(), true));
             }
             (KeyCode::Char('m'), _) => {
                 let mode = as_text(&self.saved["mode"]);
@@ -1638,6 +1662,7 @@ impl Screen for AppView {
             SUMMARY => vec![
                 ("m", "protection"),
                 ("t", "is it working?"),
+                ("n", "DNS"),
                 ("e", "edit as text"),
                 ("c", "duplicate"),
                 ("d", "delete"),

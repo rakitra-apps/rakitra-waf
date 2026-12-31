@@ -50,6 +50,8 @@ hyper-util = { version = "0.1", features = ["tokio"] }
 # Time zones, for the times that people read. The list of zones is inside of the program, because
 # small containers have none.
 jiff = { version = "1.1", default-features = false, features = ["std", "tz-system", "tz-fat", "tzdb-zoneinfo", "tzdb-bundle-always"] }
+# Already used by pingora. Lists the network interfaces of this computer.
+nix = { version = "0.31", default-features = false, features = ["net"] }
 maxminddb = { version = "0.34", default-features = false }
 memchr = "2.8"
 openssl-probe = "0.2"
