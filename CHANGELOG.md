@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.3.0] - 2027-01-01
+
+Manage DNS at eleven providers, get certificates through DNS, and open the web panel in a VPN without a domain or with your own certificate.
+
 ### Added
 
 - The web panel opens by IP inside of a VPN, without a domain or a certificate: `rakitra-waf panel vpn open`, or Server, Remote access in the web panel and the TUI ([how](docs/installation/private-or-public.md#panel-only-in-the-vpn)). It is refused for public addresses. Older versions do not know the new section `admin.vpn`, so close it before you go back to one.

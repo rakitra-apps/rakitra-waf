@@ -44,8 +44,8 @@ Go on with [First setup](first-setup.md).
 Read [Before an update](upgrade-and-uninstall.md#before-an-update) first. Then get the newest archive as in step 1, copy it to the server, and run the same script:
 
 ```sh
-tar -xzf rakitra-waf-1.2.1-linux-x86_64-musl.tar.gz
-cd rakitra-waf-1.2.1-linux-x86_64-musl
+tar -xzf rakitra-waf-1.3.0-linux-x86_64-musl.tar.gz
+cd rakitra-waf-1.3.0-linux-x86_64-musl
 sudo ./install.sh
 sudo rakitra-waf status
 ```

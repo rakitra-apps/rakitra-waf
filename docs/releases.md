@@ -6,6 +6,7 @@ All versions, the newest first. The version is a link to everything that changed
 
 | Version | Date | In short | Files |
 |---|---|---|---|
+| [1.3.0](../CHANGELOG.md#130---2027-01-01) | 2027-01-01 | Manage DNS at eleven providers, get certificates through DNS, and open the web panel in a VPN without a domain or with your own certificate. | [Files](https://github.com/rakitra-apps/rakitra-waf/releases/tag/v1.3.0) |
 | [1.2.1](../CHANGELOG.md#121---2026-12-31) | 2026-12-31 | Documentation for private access, updates, and certain versions. The program works the same as 1.2.0. | [Files](https://github.com/rakitra-apps/rakitra-waf/releases/tag/v1.2.1) |
 | [1.2.0](../CHANGELOG.md#120---2026-12-31) | 2026-12-31 | The web panel works behind Cloudflare and other CDNs, and a Quick start shows every step from an empty server to a protected website. | [Files](https://github.com/rakitra-apps/rakitra-waf/releases/tag/v1.2.0) |
 | [1.1.0](../CHANGELOG.md#110---2026-12-31) | 2026-12-31 | The web panel opens on your own domain without a port or a restart, and the QR code for your phone can be scanned. | [Files](https://github.com/rakitra-apps/rakitra-waf/releases/tag/v1.1.0) |
