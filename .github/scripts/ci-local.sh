@@ -66,7 +66,8 @@ if [ -z "${RAKITRA_WAF_TEST_REDIS:-}" ]; then
     left_out="$left_out, shared limits (no RAKITRA_WAF_TEST_REDIS)"
 fi
 if [ -z "${RAKITRA_WAF_TEST_PEBBLE:-}" ]; then
-    set -- "$@" --skip obtains_and_keeps_a_certificate
+    set -- "$@" --skip obtains_and_keeps_a_certificate --skip proves_domains_with_dns \
+        --skip leaves_no_proof_after_a_failure
     left_out="$left_out, Let's Encrypt (no RAKITRA_WAF_TEST_PEBBLE)"
 fi
 

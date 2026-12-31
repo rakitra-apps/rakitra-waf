@@ -8,6 +8,7 @@
   import Server from '@lucide/svelte/icons/server';
   import type { Schemas } from '$lib/api/client';
   import { cleanDomain, type Settings } from '$lib/apps';
+  import DnsLinks from '$lib/components/dns-links.svelte';
   import Button from '$lib/components/ui/button.svelte';
   import Choice from '$lib/components/ui/choice.svelte';
   import Amount from '$lib/components/ui/amount.svelte';
@@ -16,10 +17,16 @@
   import Switch from '$lib/components/ui/switch.svelte';
   import Tags from '$lib/components/ui/tags.svelte';
   import UpstreamTest from '$lib/components/upstream-test.svelte';
+  import type { DnsLinker } from '$lib/dns-link.svelte';
   import { t } from '$lib/i18n';
 
-  type Props = { settings: Settings; app?: Schemas['App'] };
-  let { settings = $bindable(), app }: Props = $props();
+  type Props = {
+    settings: Settings;
+    app?: Schemas['App'];
+    /** Where the domains lead that were added and are not saved yet. */
+    linker: DnsLinker;
+  };
+  let { settings = $bindable(), app, linker }: Props = $props();
   /** The server reports addresses without `http://`, and with a port. */
   const health = (address: string) => {
     const host = address.replace(/^https?:\/\//, '');
@@ -41,6 +48,15 @@
   about={t('The names visitors use. Requests for any other name are refused.')}
 >
   <Tags label={t('Domain')} required clean={cleanDomain} bind:value={settings.domains} />
+  {#if linker.links || linker.error || linker.busy}
+    <div class="space-y-3 border-t pt-4">
+      <div>
+        <h3 class="font-semibold">{t('Where your new domains lead')}</h3>
+        <p class="text-muted-foreground">{t('Records are only changed after you save.')}</p>
+      </div>
+      <DnsLinks {linker} />
+    </div>
+  {/if}
 </Section>
 <Section
   icon={Server}

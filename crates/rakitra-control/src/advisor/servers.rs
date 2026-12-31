@@ -16,6 +16,7 @@ use super::tasks::{APP, FINDING, MISTAKES, READINESS, Seen, Tasks};
 
 const SERVERS: &str = include_str!("servers.txt");
 const DOCTOR: &str = include_str!("../doctor.rs");
+const NETWORKS: &str = include_str!("../manager/networks.rs");
 
 struct Server {
     name: String,
@@ -244,13 +245,16 @@ fn the_servers_have_the_words_of_the_security_check() {
     }
 }
 
-/// Every title that `doctor.rs` can give has something to do.
+/// Every title that the security check can give has something to do.
 #[test]
 fn every_finding_has_an_action() {
-    let source = DOCTOR.split("#[cfg(test)]").next().unwrap();
+    let [doctor, networks] =
+        [DOCTOR, NETWORKS].map(|text| text.split("#[cfg(test)]").next().unwrap());
     let mut found = 0;
     // The first is the function itself, and "ok" stands for what is fine.
-    let parts = source.split("problem(").skip(2);
+    let parts = doctor.split("problem(").skip(2);
+    let networks = networks.replace("panel_problem(", "");
+    let parts = parts.chain(networks.split("problem(").skip(1));
     for part in parts.filter(|part| !part.starts_with("\"ok\"")) {
         // The level is a word or an expression, and the title follows it.
         let strings = part.split('"').skip(1).step_by(2);

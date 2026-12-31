@@ -6,7 +6,7 @@ use rakitra_rules::{SyslogFormat, SyslogProtocol};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use crate::{AcmeConsent, Plan};
+use crate::{AcmeConsent, CertificateUpload, Plan};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct Integrations {
@@ -58,13 +58,92 @@ pub struct RemoteAccess {
     pub acme: bool,
     /// Browsers warn about a certificate that the server made itself.
     pub own_certificate: bool,
+    /// Paths on the server of the certificate and its key, when they are in the configuration.
+    #[serde(default)]
+    pub certificate: Option<String>,
+    #[serde(default)]
+    pub key: Option<String>,
     pub days_left: Option<i32>,
     /// SHA-256.
     pub fingerprint: Option<String>,
     pub error: Option<String>,
+    /// Why the last attempt to get a certificate from Let's Encrypt failed.
+    #[serde(default)]
+    pub acme_error: Option<String>,
+    /// When it is tried again, in milliseconds since 1970.
+    #[serde(default)]
+    pub acme_retry: Option<i64>,
+    /// `safe` when only private networks may connect, `warning` for chosen public addresses, or
+    /// `danger` when everyone may.
+    #[serde(default)]
+    pub level: String,
+}
+
+/// Where the certificate of the panel comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum PanelCertificate {
+    /// As it is now. The first time: from Let's Encrypt, or made by the server for an IP.
+    Keep,
+    /// From Let's Encrypt.
+    Acme,
+    /// The one in `upload`.
+    Upload,
+    /// The files in `certificate` and `key`, which another program renews.
+    Files,
+    /// Made by the server. Browsers warn about it.
+    Own,
+}
+
+/// The panel without TLS, inside of a VPN.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct VpnAccess {
+    /// Absent when it is closed.
+    pub open: Option<VpnPanel>,
+    /// Private addresses of the server, to choose from.
+    pub interfaces: Vec<Interface>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct VpnPanel {
+    pub address: String,
+    #[schema(example = "http://10.8.0.1:9180")]
+    pub url: String,
+    pub allow: Vec<String>,
+    /// Why it does not work, for example because the VPN is off. It is tried again.
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct Interface {
+    #[schema(example = "wg0")]
+    pub name: String,
+    #[schema(example = "10.8.0.1")]
+    pub address: String,
+    /// The network of the interface.
+    #[schema(example = "10.8.0.0/24")]
+    pub network: String,
+    /// The way to the internet, so it is not a VPN.
+    pub outgoing: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+pub struct VpnChange {
+    pub enabled: bool,
+    /// Address of the server inside of the VPN.
+    #[serde(default)]
+    pub address: String,
+    /// Devices or networks of the VPN that may connect.
+    #[serde(default)]
+    pub allow: Vec<String>,
+    /// Only show what would change.
+    #[serde(default)]
+    pub dry_run: bool,
+    #[serde(default)]
+    pub accept_loosening: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
 pub struct RemoteChange {
     pub enabled: bool,
     /// IP and port. When it is empty, the address where the proxy accepts HTTPS, or
@@ -80,9 +159,18 @@ pub struct RemoteChange {
     /// Header with the address of the visitor. When it is absent, it stays as it is.
     #[serde(default)]
     pub client_ip_header: Option<String>,
-    /// Get a certificate from Let's Encrypt.
+    /// Get a certificate from Let's Encrypt. Only counts without `source`.
     #[serde(default)]
     pub acme: bool,
+    #[serde(default)]
+    pub source: Option<PanelCertificate>,
+    #[serde(default)]
+    pub upload: Option<CertificateUpload>,
+    /// Paths on the server, for the source `files`.
+    #[serde(default)]
+    pub certificate: Option<String>,
+    #[serde(default)]
+    pub key: Option<String>,
     /// Needed once per server for `acme`.
     #[serde(default)]
     pub consent: Option<AcmeConsent>,

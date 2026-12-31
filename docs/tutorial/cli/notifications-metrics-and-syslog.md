@@ -429,4 +429,4 @@ Applied as version 26.
 
 ---
 
-Previous: [Users, tokens, and audit in the CLI](users-tokens-and-audit.md) · Next: [Data and privacy in the CLI](data-and-privacy.md)
+Previous: [Users, tokens, and audit in the CLI](users-tokens-and-audit.md) · Next: [DNS in the CLI](dns.md)

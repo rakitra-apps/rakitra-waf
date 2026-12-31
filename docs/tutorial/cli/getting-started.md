@@ -322,9 +322,14 @@ rakitra-waf panel open [OPTIONS] <NAMES>...
 | `--client-ip-header <HEADER>` | the current one, or `x-forwarded-for` | Header in which it sends the address of the visitor, such as `cf-connecting-ip` |
 | `--direct` | off | No CDN or proxy is in front any more |
 | `--listen <LISTEN>` | the current one, or the first of `proxy.listen_tls` | IP and port. Without `proxy.listen_tls`, or with an IP address as name, it is `0.0.0.0:9443` |
-| `--accept-terms` | off | Accept the terms of Let's Encrypt. Needed once per server |
+| `--acme` | off | Use Let's Encrypt from now on |
+| `--accept-terms` | off | Accept the terms of Let's Encrypt, and use it. Needed once per server |
 | `--email <EMAIL>` | empty | Email address for Let's Encrypt |
 | `--own-certificate` | off | Do not use Let's Encrypt. The server makes a certificate, or keeps the one that is in the configuration. Browsers warn about the first kind |
+| `--certificate <FILE>` | absent | PEM file with your own certificate and its intermediates, copied to the server |
+| `--key <FILE>` | absent | PEM file with its private key |
+
+Without a choice, the certificate stays as it is. The first time, it comes from Let's Encrypt.
 
 It also has the [common options](#common-options) and [asks before it changes something](#how-a-change-is-confirmed). With `--yes`, add `--accept-loosening`, because more people can try to sign in.
 
@@ -338,7 +343,7 @@ The panel opens at once. Only with an address of its own, such as `0.0.0.0:9443`
 
 ## panel status
 
-Shows the address of the panel, who may connect, and the state of the certificate.
+Shows the address of the panel, who may connect, and the state of the certificate. When Let's Encrypt gave none, it says why, and when it is tried again.
 
 ```sh
 sudo rakitra-waf panel status
@@ -350,6 +355,41 @@ Closes the panel for other computers. An SSH tunnel still works.
 
 ```sh
 sudo rakitra-waf panel close
+```
+
+## panel vpn open
+
+Opens the web panel by IP [inside of a VPN](../../installation/private-or-public.md#panel-only-in-the-vpn), without a domain or a certificate. It works at once.
+
+```
+rakitra-waf panel vpn open [OPTIONS] <ADDRESS>
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `<ADDRESS>` | required | Address of this server in the VPN. Public addresses are refused |
+| `--allow <ALLOW>` | the current ones | Device or network of the VPN that may connect. Can be used more than once |
+
+It also has the [common options](#common-options) and [asks before it changes something](#how-a-change-is-confirmed).
+
+```sh
+sudo rakitra-waf panel vpn open 10.8.0.1 --allow 10.8.0.2
+```
+
+## panel vpn status
+
+Shows whether the panel is open in the VPN, and the private addresses of the server to choose from.
+
+```sh
+sudo rakitra-waf panel vpn status
+```
+
+## panel vpn close
+
+Closes the panel in the VPN. The other ways stay as they are.
+
+```sh
+sudo rakitra-waf panel vpn close
 ```
 
 ## tui

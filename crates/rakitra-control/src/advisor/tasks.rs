@@ -71,7 +71,38 @@ pub(super) struct Tasks {
 }
 
 /// Titles of `doctor.rs`: what to do, and the word before the application.
-const ACTIONS: [(&str, &str, &str); 26] = [
+const ACTIONS: [(&str, &str, &str); 33] = [
+    (
+        "The panel is open without TLS outside of the VPN",
+        "Close the panel outside of the VPN",
+        "for",
+    ),
+    (
+        "The panel cannot be opened in the VPN",
+        "Turn on the VPN for this panel",
+        "for",
+    ),
+    (
+        "The DNS provider cannot be used",
+        "Repair the connection to the DNS provider",
+        "for",
+    ),
+    (
+        "New addresses of Cloudflare are not trusted yet",
+        "Trust the new addresses of Cloudflare",
+        "for",
+    ),
+    (
+        "A domain does not lead to this server",
+        "Let every domain lead to this server",
+        "for",
+    ),
+    (
+        "A DNS record shows the address of this server",
+        "Hide the address of this server",
+        "for",
+    ),
+    ("DNS could not be checked", "Check DNS again", "for"),
     (
         "The upstream uses a public address",
         "Close the direct way",

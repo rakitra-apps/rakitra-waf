@@ -197,7 +197,7 @@ impl App {
         match key.code {
             KeyCode::Esc if self.stack.len() > 1 => drop(self.stack.pop()),
             _ if overlay => {}
-            KeyCode::Char(digit @ '1'..='6') => {
+            KeyCode::Char(digit @ '1'..='7') => {
                 let index = usize::try_from(u32::from(digit) - u32::from('1'));
                 self.cx.effects.push(Effect::Go((index.unwrap_or(0), 0)));
             }
@@ -251,8 +251,8 @@ impl App {
         lines.push(theme.span("Everywhere", Tone::Muted).into());
         let everywhere = [
             (
-                "1-6",
-                "Home, Applications, Activity, Protection, Server, Settings",
+                "1-7",
+                "Home, Applications, Activity, Protection, Server, DNS, Settings",
             ),
             ("↑↓ / j k", "move between rows"),
             ("Enter", "open"),

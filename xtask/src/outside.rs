@@ -9,7 +9,7 @@ use std::path::Path;
 
 use regex::Regex;
 
-const KNOWN: [(&str, &str); 19] = [
+const KNOWN: [(&str, &str); 43] = [
     (
         "acme-v02.api.letsencrypt.org",
         "certificates, after an admin accepted the terms",
@@ -37,7 +37,103 @@ const KNOWN: [(&str, &str); 19] = [
     ("api.hcaptcha.com", "CAPTCHA"),
     ("js.hcaptcha.com", "CAPTCHA"),
     ("www.google.com", "CAPTCHA"),
+    (
+        "api.cloudflare.com",
+        "DNS records, when an admin connects a provider or trusts Cloudflare",
+    ),
+    (
+        "alidns.aliyuncs.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "api.digitalocean.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "api.hetzner.cloud",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "api.infomaniak.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "api.porkbun.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "api.us.ovhcloud.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "ca.api.ovh.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "dnspod.tencentcloudapi.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "eu.api.ovh.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "login.microsoftonline.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "management.azure.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "route53.amazonaws.com",
+        "DNS records, when an admin connects this provider",
+    ),
+    (
+        "spaceship.dev",
+        "DNS records, when an admin connects this provider",
+    ),
     // Only links, that a person can follow.
+    (
+        "cloud.digitalocean.com",
+        "where an admin gets the access for this provider",
+    ),
+    (
+        "console.aws.amazon.com",
+        "where an admin gets the access for this provider",
+    ),
+    (
+        "console.hetzner.com",
+        "where an admin gets the access for this provider",
+    ),
+    (
+        "console.tencentcloud.com",
+        "where an admin gets the access for this provider",
+    ),
+    (
+        "dash.cloudflare.com",
+        "where an admin gets the access for this provider",
+    ),
+    (
+        "manager.infomaniak.com",
+        "where an admin gets the access for this provider",
+    ),
+    (
+        "porkbun.com",
+        "where an admin gets the access for this provider",
+    ),
+    (
+        "portal.azure.com",
+        "where an admin gets the access for this provider",
+    ),
+    (
+        "ram.console.aliyun.com",
+        "where an admin gets the access for this provider",
+    ),
+    (
+        "www.spaceship.com",
+        "where an admin gets the access for this provider",
+    ),
     ("cdn.deepseek.com", "terms of the provider"),
     ("developers.openai.com", "terms of the provider"),
     ("docs.cloud.google.com", "terms of the provider"),

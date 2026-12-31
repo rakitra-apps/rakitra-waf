@@ -13,7 +13,7 @@ The commands show what will change, and ask before they apply it. Answer `y`.
 | I want | Way | Who can see the sign-in page |
 |---|---|---|
 | The least work, and only for people with SSH | [SSH tunnel](#panel-with-an-ssh-tunnel) | Nobody on the internet |
-| The panel for a team with a VPN | [VPN only](#panel-only-in-the-vpn) | Only the VPN |
+| The panel for a team with a VPN | [VPN only](#panel-only-in-the-vpn) | Only the devices in `--allow` |
 | The panel from a fixed office address | [Your own domain](first-setup.md#on-your-own-domain) | Only the addresses in `--allow` |
 | The panel from the office through a CDN, and from the VPN | [CDN and VPN together](#cdn-and-vpn-together) | Only the addresses in `--allow` |
 
@@ -41,73 +41,76 @@ A panel with a port of its own, such as 9443, also needs `sudo systemctl restart
 
 ## Panel only in the VPN
 
-The panel gets its own port, which answers only addresses of the VPN.
+The panel opens by IP, at port 9180. The VPN encrypts the connection, so there is no certificate and no warning in the browser.
 
-1. Open the panel for the network of the VPN. The first address is the one of the server in the VPN:
-
-   ```sh
-   sudo rakitra-waf panel open 10.8.0.1 --listen 0.0.0.0:9443 --allow 10.8.0.0/24 --own-certificate
-   ```
-
-2. Restart, because this is a new port:
+1. Look for the address of the server in the VPN:
 
    ```sh
-   sudo systemctl restart rakitra-waf
+   sudo rakitra-waf panel vpn status
    ```
 
-3. Do not open port 9443 for the internet. If your firewall is `ufw`, let only the VPN in. Replace `wg0` with the name of your VPN interface:
+2. Open the panel there, for some devices or for the whole VPN:
 
    ```sh
-   sudo ufw allow in on wg0 to any port 9443 proto tcp
+   sudo rakitra-waf panel vpn open 10.8.0.1 --allow 10.8.0.2 --allow 10.8.0.3
    ```
 
-4. Show the fingerprint of the certificate:
+3. If your firewall is `ufw`, let the VPN in. Replace `wg0` with the name of your VPN interface:
 
    ```sh
-   sudo rakitra-waf panel status
+   sudo ufw allow in on wg0 to any port 9180 proto tcp
    ```
 
-5. Turn on the VPN on your computer, and open `https://10.8.0.1:9443`. The browser warns, because the server made this certificate itself. Compare the fingerprint in the browser with the one from step 4, then go on.
+4. Turn on the VPN on your computer, and open `http://10.8.0.1:9180`.
 
-Other addresses get no answer on this port, also when the firewall lets them through.
+It works at once, and next to every other way in this list. Rakitra WAF listens only on the address in the VPN, so the port is not open on the internet. It refuses public addresses, and the address that leads to the internet. In the web panel, it is under Server, Remote access, `Open in the VPN`.
 
 > [!WARNING]
-> Do not write the VPN address in `--listen`, such as `10.8.0.1:9443`. The address is missing while the VPN is off, and Rakitra WAF then does not start. Your websites would be down too.
+> Only use the address of a VPN. In an ordinary network, such as the one of an office, others could read your password on the way.
 
 ### A name and a certificate without a warning
 
-Let's Encrypt has to reach the domain from the internet, so it cannot check a name that only leads into the VPN. Use a certificate that you already have for the name, from your company or another tool:
+With a domain at one of the [supported DNS providers](../tutorial/web/dns.md#connect-a-provider), Rakitra WAF does the DNS record and the certificate itself. Nobody has to change a `hosts` file, and the server does not have to be reachable from the internet.
 
-1. Put the files where only the service can read them:
-
-   ```sh
-   sudo install -d -o root -g rakitra-waf -m 750 /etc/rakitra-waf/tls
-   sudo install -o root -g rakitra-waf -m 640 panel.pem panel.key /etc/rakitra-waf/tls/
-   ```
-
-2. Run the command from above with the name instead of the address:
+1. [Connect your account](../tutorial/web/dns.md#connect-a-provider).
+2. Let the domain lead to the address of the panel in the VPN:
 
    ```sh
-   sudo rakitra-waf panel open waf.internal.example.com --listen 0.0.0.0:9443 --allow 10.8.0.0/24 --own-certificate
+   sudo rakitra-waf dns link waf.example.com --vpn
    ```
 
-3. Add these two lines at `remote`, next to the lines that are there, in `/etc/rakitra-waf/rakitra-waf.yaml`:
-
-   ```yaml
-   admin:
-     remote:
-       certificate: /etc/rakitra-waf/tls/panel.pem
-       key: /etc/rakitra-waf/tls/panel.key
-   ```
-
-4. Check the file, and restart:
+3. Open the panel on that domain, for the network of the VPN. The certificate comes after a minute or so:
 
    ```sh
-   sudo rakitra-waf config check
-   sudo systemctl restart rakitra-waf
+   sudo rakitra-waf panel open waf.example.com --allow 10.8.0.0/24 --acme --accept-terms
    ```
 
-5. Let the name lead to `10.8.0.1`, in the DNS of your VPN or in the `hosts` file of each computer.
+4. If your firewall is `ufw`, let the VPN reach HTTPS. Replace `wg0` with the name of your VPN interface:
+
+   ```sh
+   sudo ufw allow in on wg0 to any port 443 proto tcp
+   ```
+
+Then open `https://waf.example.com` in the VPN. The address in the record is visible to everyone, but only the VPN can reach it.
+
+Some routers and DNS servers hide answers with private addresses. If the name is not found on one network, use another DNS server there, such as `1.1.1.1`.
+
+#### With another DNS provider
+
+Use a certificate that you already have for the name, from your company or another tool:
+
+1. Run this with the certificate and its key. They are copied to the server, where only the service can read them:
+
+   ```sh
+   sudo rakitra-waf panel open waf.internal.example.com --allow 10.8.0.0/24 \
+     --certificate panel.pem --key panel.key
+   ```
+
+   If another program renews the files, name them under [`remote.certificate` and `remote.key`](../configuration/server.md#remote-access) instead. The server notices new ones by itself.
+
+2. Let the name lead to `10.8.0.1`, in the DNS of your VPN or in the `hosts` file of each computer.
+
+Then open `https://waf.internal.example.com`.
 
 ## CDN and VPN together
 
@@ -168,16 +171,18 @@ To let in people from anywhere after they sign in, put a [sign-in page](../tutor
 
 | From | Command |
 |---|---|
-| Panel in the VPN or on a domain | `sudo rakitra-waf panel close`, then `sudo systemctl restart rakitra-waf` |
+| Panel in the VPN, by IP | `sudo rakitra-waf panel vpn close` |
+| Panel on a domain | `sudo rakitra-waf panel close`. With a port of its own, such as 9443, also `sudo systemctl restart rakitra-waf` |
 | Private application | `sudo rakitra-waf app set internal access.default=allow access.allow=[]` |
 
 ## When it does not work
 
 | What you see | Cause | What to do |
 |---|---|---|
-| The browser gets no answer on port 9443 | The VPN is off, your address is not in `--allow`, or a firewall closes the port | Look at your address in the VPN, and at `sudo rakitra-waf panel status` |
+| The browser gets no answer on port 9180 | The VPN is off, your address is not in `--allow`, or a firewall closes the port | Look at your address in the VPN, and at `sudo rakitra-waf panel vpn status` |
+| `waiting for the address` in `panel vpn status` | The VPN on the server is off, or it has another address there | Turn it on. The panel opens by itself |
 | `Your address ... may not open this panel` | You came outside of the VPN | Check where the domain leads: `getent hosts waf.example.com` |
-| The service does not start, and the log says `cannot be used` | `--listen` has the address of the VPN, and the VPN is off | Turn the VPN on. Then use `0.0.0.0:9443` as above |
+| The service does not start, and the log says `cannot be used` | `--listen` has the address of the VPN, and the VPN is off | Turn the VPN on. Then use [`panel vpn open`](#panel-only-in-the-vpn) instead |
 | Everybody can open the private application | It is in detect mode | `sudo rakitra-waf app mode internal block` |
 
 ---

@@ -12,6 +12,7 @@ pub mod audit;
 pub mod backup;
 pub mod chat;
 pub mod data;
+pub mod dns;
 pub mod event;
 pub mod events;
 pub mod exceptions;
@@ -19,6 +20,7 @@ pub mod history;
 pub mod home;
 pub mod incidents;
 pub mod integrations;
+pub mod links;
 pub mod packages;
 pub mod remote;
 pub mod replay;
@@ -45,13 +47,15 @@ use crate::theme::{Theme, Tone};
 use crate::ui::{Cx, Keys, Screen, intro};
 use crate::words::category;
 
-/// In the order of the keys `1` to `6`, the same as the menu of the panel.
-pub const SECTIONS: [&str; 6] = [
+/// In the order of the keys `1` to `7`, the same as the menu of the panel.
+pub const SECTIONS: [&str; 7] = [
     "Home",
     "Applications",
     "Activity",
     "Protection",
     "Server",
+    // Short, so that the menu fits into 80 columns.
+    "DNS",
     "Settings",
 ];
 
@@ -77,13 +81,14 @@ pub const MONITORING: Place = (4, 2);
 pub const BACKUP: Place = (4, 3);
 pub const UPDATES: Place = (4, 4);
 pub const REMOTE: Place = (4, 5);
-pub const USERS: Place = (5, 0);
-pub const TOKENS: Place = (5, 1);
-pub const NOTIFICATIONS: Place = (5, 2);
-pub const ADVISOR: Place = (5, 3);
-pub const DATA: Place = (5, 4);
-pub const CONFIGURATION: Place = (5, 5);
-pub const AUDIT: Place = (5, 6);
+pub const DNS: Place = (5, 0);
+pub const USERS: Place = (6, 0);
+pub const TOKENS: Place = (6, 1);
+pub const NOTIFICATIONS: Place = (6, 2);
+pub const ADVISOR: Place = (6, 3);
+pub const DATA: Place = (6, 4);
+pub const CONFIGURATION: Place = (6, 5);
+pub const AUDIT: Place = (6, 6);
 
 /// `(value, label)`
 pub const PERIODS: [(&str, &str); 4] = [
@@ -141,6 +146,7 @@ pub fn section((index, tab): Place) -> Box<dyn Screen> {
                 ("Remote access", Box::new(remote::Remote::default())),
             ],
         ),
+        5 => Box::new(dns::Dns::default()),
         _ => Tabs::boxed(
             "Settings",
             tab,

@@ -67,7 +67,7 @@ Press `2`, then `n`. The wizard has five steps. Enter goes to the next step, and
 | Application address | Where the application runs now: `host:port`, `http://host`, or `https://host`. Separate several with commas | `127.0.0.1:3000` |
 | Name in these screens | Lowercase letters, numbers, and hyphens. It cannot be changed later | `docs` |
 | Use HTTP/2 | To talk to the application. Only for gRPC | No |
-| CDN or proxy | IP addresses or ranges of Cloudflare or another proxy in front of this server. Leave it empty if visitors come directly | empty |
+| CDN or proxy | IP addresses or ranges of Cloudflare or another proxy in front of this server. Leave it empty if visitors come directly, or if your [DNS provider](dns.md) is connected: its proxy is added for you | empty |
 
 ### Step 2: Built with
 
@@ -236,7 +236,7 @@ Press Enter on an application. The settings are divided over nine tabs. Tab and 
  ◐ Still collecting  Broken body
  ◐ Still collecting  Secret and backup files
 
- [m] protection  [t] is it working?  [e] edit as text  [c] duplicate  [d] delete  [?] help
+ [m] protection  [t] is it working?  [n] DNS  [e] edit as text  [c] duplicate  [d] delete  [?] help
 ```
 
 | Tab | What is there |
@@ -297,7 +297,7 @@ Esc with an unsaved draft asks `Discard changes`. Choose Yes to throw the draft 
 | `t` | Tests the application. On Connection, with an address selected, it tests that address |
 | Esc | Back to the list |
 
-On Overview there are two more: `c` [duplicates](#duplicate-an-application) and `d` [deletes](#delete-an-application) the application.
+On Overview there are three more: `c` [duplicates](#duplicate-an-application) and `d` [deletes](#delete-an-application) the application, and `n` shows its [DNS records](dns.md#dns-records-of-an-application).
 
 ### Connection
 
@@ -550,7 +550,7 @@ Type the new Name, Domain, and Upstream, which is the address of the application
 
 Press `d` in the list or on Overview. Visitors cannot open this application through this server anymore. The application itself is not touched. Type its name and press Enter.
 
-Deleted by mistake? Go back to an earlier version in [Configuration and history](configuration-and-history.md).
+Deleted by mistake? Go back to an earlier version in [Configuration and history](configuration-and-history.md). [DNS records](dns.md#dns-records-of-an-application) that you removed too do not come back with it.
 
 ---
 

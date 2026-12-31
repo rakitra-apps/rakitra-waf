@@ -181,7 +181,7 @@ fn loosening_needs_the_name() {
         "detect"
     );
     // And back, from the history.
-    tty.press("6\t\t\t\t\t", "[Configuration]")
+    tty.press("7\t\t\t\t\t", "[Configuration]")
         .sees("2 ● in use");
     tty.press(&format!("{DOWN}b"), "Go back to version 1")
         .sees("+++ new");
@@ -263,7 +263,7 @@ fn adds_an_application_and_rules() {
     tty.sees("Also watched for").sees("connected");
     tty.press("\r", "Certificate").press("\r", "Attacks");
     tty.press("\r", "[Enter] apply")
-        .press("\r", "Point your domain to this server");
+        .press("\r", "make these records");
     tty.press(ESC, "Front page").press(ESC, "fresh.test");
     assert!(waf.get("fresh.test", "/", "").starts_with("HTTP/1.1 200"));
 
@@ -351,7 +351,9 @@ fn shows_a_token_until_it_is_saved() {
     let waf = Waf::start("detect");
     let mut tty = Tty::open(&waf, 80, "");
     tty.sees("● Online");
-    tty.press("6\t", "[API tokens]");
+    tty.press("6", "[6 DNS]")
+        .sees("No DNS provider is connected");
+    tty.press("7\t", "[API tokens]");
     tty.press("nmonitor\r", "Events (view) for all applications, 90 days");
     tty.press("\r", "not be shown again");
     // Neither of them may close it.
@@ -373,7 +375,7 @@ fn sets_metrics_and_syslog() {
     tty.press("\r", "not be shown again").sees("rwm_");
     tty.press("\r", "Ready to be read").sees("required");
     // The tab is there before its list is, and keys do nothing until then.
-    tty.press("6\t\t", "[Notifications]").sees("Telegram");
+    tty.press("7\t\t", "[Notifications]").sees("Telegram");
     tty.press(&format!("{DOWN}{DOWN}{DOWN}\r"), "Log server (SIEM)");
     tty.press(&format!("{siem}{DOWN}{RIGHT}\r"), "+  protocol: tcp");
     // Nobody listens there.
@@ -396,12 +398,13 @@ fn opens_the_panel_for_other_computers() {
     tty.press("e", "Allow other computers");
     let form = format!(
         "waf.shop.test{DOWN}127.0.0.1{DOWN}198.51.100.0/24{DOWN}\u{15}x-real-ip{DOWN}\
-         \u{15}{address}{DOWN}{DOWN}{RIGHT}\r"
+         \u{15}{address}{DOWN}{DOWN}{DOWN}{DOWN}{RIGHT}\r"
     );
     tty.press(&form, "+  accept_terms: true");
     tty.press("\r", "Applied as version");
-    tty.press("\r", "https://waf.shop.test")
-        .sees("127.0.0.1/32");
+    tty.press("\r", "make these records")
+        .press(ESC, "127.0.0.1/32")
+        .sees("https://waf.shop.test");
     let status = waf.ask(&["panel", "status"]);
     assert_eq!(status["acme"], true, "{status}");
     assert_eq!(status["trusted_proxies"][0], "198.51.100.0/24", "{status}");
@@ -422,7 +425,7 @@ fn sets_retention_and_exports() {
     waf.get("shop.test", "/a?f=../../etc/passwd", "");
     let mut tty = Tty::open(&waf, 80, "");
     tty.sees("● Online");
-    tty.press("6\t\t\t\t", "at most 1024 MB");
+    tty.press("7\t\t\t\t", "at most 1024 MB");
     tty.press("e", "Events (days)");
     // Deleting earlier has to be typed out.
     tty.press("\u{15}7\r", "event_days: 7")

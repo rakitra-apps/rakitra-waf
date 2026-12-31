@@ -42,7 +42,8 @@ In this example your shop runs on this server at port 3000, and visitors use `sh
    | Domain | `shop.example.com`. Press Enter to add more, for example `www.shop.example.com` |
    | Address of your application | Where the application really runs, as seen from this server: `127.0.0.1:3000`. `Test` checks whether it answers. `Runs on more than one server? Add another address` adds a line |
    | Name in this panel | `shop`. Only you see it. It cannot be changed later |
-   | Do visitors come through a CDN or another proxy first? | Choose `No, directly` if you do not know what a CDN is. With `Yes, through a CDN or proxy`, type the addresses that your provider publishes |
+   | Where your domains lead | Only with a connected [DNS provider](dns.md#dns-records-of-an-application). It shows the records that will be made. With Cloudflare, choose `Through the proxy of your DNS provider` or `Straight to this server` |
+   | Do visitors come through a CDN or another proxy first? | Only asked when no connected provider has your domain. Choose `No, directly` if you do not know what a CDN is. With `Yes, through a CDN or proxy`, type the addresses that your provider publishes |
    | Talk to the application over HTTP/2 | Only for gRPC |
 
    `What can I protect, and what not?` explains which kinds of applications work. Choose `Continue`.
@@ -51,7 +52,7 @@ In this example your shop runs on this server at port 3000, and visitors use `sh
 4. **HTTPS.** Choose where the [certificate](#https) comes from, and choose `Continue`. If HTTPS cannot be chosen, the page tells what to change on the server.
 5. **Protection.** `Block attacks now` refuses clear attacks from the first request. `Only record at first` blocks nothing and shows what would have been. For a busy site, start with recording.
 6. The Summary on the page shows how it will work. Choose `Review and add`, read the changes, and choose `Apply`.
-7. **Go live.** The page shows the DNS records to make at the company where you bought the domain: type A, and AAAA if this server has an IPv6 address, with the public address of this server as value. Until then, visitors still go straight to your application. A change can take a few minutes up to a day.
+7. **Go live.** The page shows the DNS records to make at the company where you bought the domain: type A, and AAAA if this server has an IPv6 address, with the public address of this server as value. Until then, visitors still go straight to your application. With a [DNS provider](dns.md#dns-records-of-an-application) connected, the first page asks about them, and they are made now. A change can take a few minutes up to a day.
 8. Choose `Open application`, and then [test it](#is-it-working).
 
 `Back` goes to the previous step without losing what you typed. `Cancel` stops, and nothing is added.
@@ -130,13 +131,15 @@ The newest requests that a rule matched. `View all` opens [Events](events.md) fo
 
 ### Delete an application
 
-`Delete` at the top removes it. Visitors to its domain are refused immediately, and rules that apply only to this application are deleted too. The application itself is not touched. Type its name to continue. You can still restore everything from Settings, Configuration.
+`Delete` at the top removes it. Visitors to its domain are refused immediately, and rules that apply only to this application are deleted too. The application itself is not touched. Type its name to continue. You can still restore everything from Settings, Configuration, except for [DNS records](dns.md#dns-records-of-an-application) that you chose to remove too.
 
 ## Connection
 
 ### Domains
 
 The names visitors use. Type one and press Enter. Requests for any other name are refused.
+
+With a connected [DNS provider](dns.md#dns-records-of-an-application), `Where your new domains lead` appears as soon as you add a name. It shows the records that this name has or needs, with the same choices as for a new application. They are only made or changed after you save.
 
 ### Your application
 

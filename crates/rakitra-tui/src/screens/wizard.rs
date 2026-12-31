@@ -3,7 +3,8 @@
 
 use crossterm::event::{KeyCode, KeyEvent};
 use rakitra_client::{
-    AcmeConsent, AppChange, AppOptions, CertificateUpload, UpstreamAnswer, UpstreamTest,
+    AcmeConsent, AppChange, AppOptions, CertificateUpload, DnsLinkRequest, DnsLinks,
+    UpstreamAnswer, UpstreamTest,
 };
 use rakitra_rules::{Profile, TECHNOLOGIES};
 use ratatui::Frame;
@@ -13,9 +14,10 @@ use serde_json::{Value, json};
 
 use super::app::AppView;
 use super::apps::Check;
+use super::links::Links;
 use super::read;
 use crate::form::{Answer, FORM_KEYS, Form};
-use crate::review::{Review, Step};
+use crate::review::{Review, Step, colored};
 use crate::theme::{Theme, Tone};
 use crate::ui::{Cx, Keys, Reader, Screen, Slot, Text, clean, span, wrap};
 
@@ -43,12 +45,18 @@ const QUESTIONS: [(&str, &str); 4] = [
     ),
 ];
 
+const MAKE: &str = "Make DNS records";
+const REPLACE: &str = "Replace other records";
+const PROXIED: &str = "Through the provider's proxy";
+
 pub struct Wizard {
     options: Slot<AppOptions>,
     /// Of the first four steps. The last one is a window after the application was added.
     forms: Vec<Form>,
     step: usize,
     upstreams: Slot<Vec<(String, UpstreamAnswer)>>,
+    /// Where the domains lead now.
+    links: Slot<DnsLinks>,
     error: String,
 }
 
@@ -77,7 +85,7 @@ impl Default for Wizard {
             )
             .text(
                 "CDN or proxy",
-                "IP addresses or ranges of Cloudflare or another proxy in front of this server. Empty if visitors come directly.",
+                "IP addresses or ranges of a proxy in front of this server. Empty if visitors come directly, or if your DNS provider is connected here: its proxy is added for you.",
                 "",
             );
         Self {
@@ -85,6 +93,7 @@ impl Default for Wizard {
             forms: vec![address],
             step: 0,
             upstreams: Slot::default(),
+            links: Slot::default(),
             error: String::new(),
         }
     }
@@ -148,7 +157,7 @@ impl Wizard {
                         "",
                     )
             }
-            _ => Form::default().choice(
+            _ => self.dns_fields(Form::default().choice(
                 "Attacks",
                 "Block: requests with a clear attack never reach your application. Record: nothing is blocked, but you see what would have been. Good for a busy site.",
                 [
@@ -156,8 +165,69 @@ impl Wizard {
                     ("detect", "Only record at first"),
                 ],
                 "block",
-            ),
+            )),
         }
+    }
+
+    /// Only the choices that matter for these domains.
+    fn dns_fields(&self, mut form: Form) -> Form {
+        let Some(links) = &self.links.value else {
+            return form;
+        };
+        let new = |state: &str| links.domains.iter().any(|link| link.state == state);
+        if new("add") {
+            form = form.yes_no(
+                MAKE,
+                "Your DNS provider gets the records that are missing, after the application is added.",
+                true,
+            );
+        }
+        if new("elsewhere") {
+            form = form.yes_no(
+                REPLACE,
+                "Some domains lead somewhere else now, see below. With Yes, visitors come here.",
+                false,
+            );
+        }
+        if let Some(usual) = links.proxy_choice() {
+            form = form.yes_no(
+                PROXIED,
+                "Hides the address of this server. Its networks are trusted automatically.",
+                usual,
+            );
+        }
+        form
+    }
+
+    /// What to do with DNS, and whether that is anything at all.
+    fn link(&self) -> (DnsLinkRequest, bool) {
+        let mut request = DnsLinkRequest {
+            domains: self.forms[0].list("Domain"),
+            ..DnsLinkRequest::default()
+        };
+        let (Some(links), Some(form)) = (&self.links.value, self.forms.get(3)) else {
+            return (request, false);
+        };
+        let make = links.has("add") && form.is(MAKE);
+        let replace = links.has("elsewhere") && form.is(REPLACE);
+        if links.proxy_choice().is_some() {
+            request.proxied = Some(form.is(PROXIED));
+        }
+        if replace {
+            request.replace = links.others();
+        }
+        if !make {
+            // Only those that are replaced.
+            let others = links
+                .domains
+                .iter()
+                .filter(|link| link.state == "elsewhere");
+            let others = others.map(|link| link.domain.clone());
+            if replace {
+                request.domains = others.collect();
+            }
+        }
+        (request, make || replace)
     }
 
     fn check(&self) -> Result<(), String> {
@@ -202,6 +272,13 @@ impl Wizard {
         if let Some(form) = self.forms.get(3) {
             settings["mode"] = form.get("Attacks").into();
         }
+        if let Some(links) = &self.links.value {
+            let (request, acts) = self.link();
+            let proxied = acts && request.proxied == Some(true);
+            if let Some(proxy) = links.trusted(proxied) {
+                proxy.trust(&mut settings);
+            }
+        }
         settings
     }
 
@@ -233,6 +310,8 @@ impl Wizard {
         };
         let name = self.forms[0].get("Name in these screens").to_owned();
         let domains = self.forms[0].list("Domain").join(", ");
+        let (request, acts) = self.link();
+        let known = self.links.value.is_some();
         let title = format!("Add application {name}");
         Ok(
             Review::new(title, name.clone(), async move |client, step: Step| {
@@ -248,6 +327,14 @@ impl Wizard {
                 cx.close();
                 cx.push(AppView::new(&name));
                 cx.push(Check::new(name));
+                if acts {
+                    cx.push(Links::make(request));
+                    return;
+                }
+                if known {
+                    cx.push(Links::look(request.domains));
+                    return;
+                }
                 let lines = vec![
                     Line::from(format!(
                         "Do this where you manage your DNS, usually at the company where you bought \
@@ -273,6 +360,9 @@ impl Wizard {
         if self.step == 0 {
             self.test(cx);
         }
+        if self.step == 2 && self.links.is_running() {
+            return Err("still looking up the domains, try again in a moment".into());
+        }
         if self.step == 3 {
             cx.push(self.review()?);
             return Ok(());
@@ -288,6 +378,15 @@ impl Wizard {
     fn test(&mut self, cx: &Cx) {
         let settings = self.settings();
         let addresses = self.forms[0].list("Application address");
+        let request = DnsLinkRequest {
+            domains: self.forms[0].list("Domain"),
+            ..DnsLinkRequest::default()
+        };
+        // The questions of the last step depend on the domains.
+        self.forms.truncate(3);
+        self.links = Slot::default();
+        self.links
+            .load(cx, async move |client| client.check_dns(&request).await);
         self.upstreams.value = None;
         self.upstreams.load(cx, async move |client| {
             let mut answers = Vec::new();
@@ -352,6 +451,7 @@ impl Screen for Wizard {
     fn poll(&mut self, _cx: &mut Cx) {
         self.options.poll();
         self.upstreams.poll();
+        self.links.poll();
     }
 
     fn key(&mut self, key: KeyEvent, cx: &mut Cx) -> bool {
@@ -419,6 +519,13 @@ impl Screen for Wizard {
                 ),
                 None => lines.extend(self.upstreams.missing(theme)),
             }
+        }
+        if self.step == 3
+            && let Some(links) = &self.links.value
+        {
+            lines.push(Line::default());
+            lines.push(theme.span("Where the domains lead", Tone::Muted).into());
+            lines.extend(colored(&links.text(), theme));
         }
         if self.step == 1
             && let Some(options) = &self.options.value

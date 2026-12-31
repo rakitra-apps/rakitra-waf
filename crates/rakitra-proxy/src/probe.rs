@@ -48,11 +48,8 @@ pub async fn probe(app: &AppConfig, address: &UpstreamAddress) -> Result<Answer,
     };
     peer._address = place.into();
     let path = app.health_check.as_ref().map_or("/", |check| &check.path);
-    let name = app
-        .domains
-        .first()
-        .map_or(address.host.as_str(), |name| name);
-    send(&peer, place, name, path, true).await
+    let name = app.host().unwrap_or_else(|| address.host.clone());
+    send(&peer, place, &name, path, true).await
 }
 
 /// Sends a request to this proxy itself, as a visitor of `domain`. Whether the certificate is

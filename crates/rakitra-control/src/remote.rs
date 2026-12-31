@@ -41,9 +41,9 @@ use tower::ServiceExt;
 use crate::Manager;
 
 const CONNECTIONS: usize = 256;
-const CONNECTIONS_PER_ADDRESS: usize = 32;
+pub(crate) const CONNECTIONS_PER_ADDRESS: usize = 32;
 /// For the handshake, and for the head of each request.
-const PATIENCE: Duration = Duration::from_secs(10);
+pub(crate) const PATIENCE: Duration = Duration::from_secs(10);
 /// How often the files are read again, because certificates are renewed.
 const REFRESH: Duration = Duration::from_secs(60);
 /// The same behind the proxy, where the panel can be opened at any moment.
@@ -103,6 +103,17 @@ pub(crate) fn inspect(
     Ok((check(&pem, remote)?, own))
 }
 
+/// The certificate in files that a person chose, or what is wrong with them.
+pub(crate) fn chosen(remote: &RemoteConfig) -> Result<(CertificateInfo, Vec<u8>), String> {
+    let read = |path: &Option<PathBuf>| {
+        let path = path.as_deref().unwrap_or(Path::new(""));
+        std::fs::read(path).map_err(|error| format!("{}: {error}", path.display()))
+    };
+    let (chain, key) = (read(&remote.certificate)?, read(&remote.key)?);
+    let info = check_certificate(&chain, &key, &remote.names)?;
+    Ok((info, chain))
+}
+
 /// Makes a certificate when none is configured, unless the last one still fits.
 fn prepare(config: &Config, remote: &RemoteConfig) -> Result<Pem, String> {
     if remote.certificate.is_none() {
@@ -152,16 +163,16 @@ fn acceptor(pem: &Pem) -> Result<SslAcceptor, ErrorStack> {
 
 /// Connections that are open, by address.
 #[derive(Debug, Default)]
-struct Open(Mutex<HashMap<IpAddr, usize>>);
+pub(crate) struct Open(Mutex<HashMap<IpAddr, usize>>);
 
-struct Place {
+pub(crate) struct Place {
     open: Arc<Open>,
     ip: IpAddr,
 }
 
 impl Open {
     /// `most` is how many this address may have.
-    fn enter(self: &Arc<Self>, ip: IpAddr, most: usize) -> Option<Place> {
+    pub(crate) fn enter(self: &Arc<Self>, ip: IpAddr, most: usize) -> Option<Place> {
         let mut open = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let own = open.get(&ip).copied().unwrap_or(0);
         if own >= most || open.values().sum::<usize>() >= CONNECTIONS {

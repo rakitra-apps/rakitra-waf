@@ -80,6 +80,9 @@ Every row leads to the same task in all three interfaces.
 | Get alerts | [`notification`](cli/notifications-metrics-and-syslog.md) | [Notifications](tui/notifications-metrics-and-syslog.md#notifications) | [Notifications](web/notifications-metrics-and-syslog.md#notifications) |
 | Connect Prometheus | [`metrics set`](cli/notifications-metrics-and-syslog.md#metrics-set) | [Monitoring](tui/notifications-metrics-and-syslog.md#monitoring) | [Monitoring](web/notifications-metrics-and-syslog.md#monitoring) |
 | Send events to a log server | [`syslog set`](cli/notifications-metrics-and-syslog.md#syslog-set) | [Log server](tui/notifications-metrics-and-syslog.md#log-server) | [Log server](web/notifications-metrics-and-syslog.md#log-server) |
+| Connect a DNS provider | [`dns provider`](cli/dns.md#example-connect-a-provider) | [Connect](tui/dns.md#connect-a-provider) | [Connect](web/dns.md#connect-a-provider) |
+| Let a domain lead to this server | [`dns link`](cli/dns.md#dns-link) | [Records of an application](tui/dns.md#dns-records-of-an-application) | [Records of an application](web/dns.md#dns-records-of-an-application) |
+| Manage DNS records | [`dns records`](cli/dns.md#dns-records) | [Records](tui/dns.md#manage-records) | [Records](web/dns.md#manage-records) |
 | Choose how long data is kept | [`data set`](cli/data-and-privacy.md#data-set) | [Change it](tui/data-and-privacy.md#change-it) | [Keep](web/data-and-privacy.md#how-long-to-keep-things) |
 | Make a backup | [`backup create`](cli/backup-and-restore.md#backup-create) | [Back up now](tui/backup-and-restore.md#back-up-now) | [Back up now](web/backup-and-restore.md#back-up-now) |
 | Restore a backup from this server | [`backup restore`](cli/backup-and-restore.md#backup-restore) | [Restore](tui/backup-and-restore.md#restore) | [Restore](web/backup-and-restore.md#restore) |

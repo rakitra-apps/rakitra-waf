@@ -50,11 +50,14 @@ The web panel, the command line, and the TUI can only be used on the server itse
    | CDN or proxy | The addresses of [a CDN or proxy in front](../../installation/cdn.md). Empty if there is none |
    | Header with the visitor's IP | `x-forwarded-for` for most, `cf-connecting-ip` for Cloudflare |
    | Address | Empty for the HTTPS address of the proxy. Another IP and port needs a restart |
-   | Use Let's Encrypt | A free certificate. Port 80 has to be open to the internet |
+   | Certificate | Let's Encrypt is free and needs port 80 to be open to the internet. Or upload your own, name files on the server, or keep the present one |
+   | Certificate file, Key file | Only for your own certificate, or for files on the server |
 
 3. Look at the lines that change, and press Enter.
 
 The tab then shows the address, who may connect, and how long the certificate is valid. `d` closes it again.
+
+`v` opens the panel [in a VPN](../../installation/private-or-public.md#panel-only-in-the-vpn) by IP, without a certificate, and `x` closes it there. This is for the browser: the TUI on other computers needs HTTPS.
 
 ## The home screen
 

@@ -26,8 +26,10 @@ harfrust.workspace = true
 http-body-util.workspace = true
 hyper = { workspace = true, features = ["server"] }
 hyper-util = { workspace = true, features = ["server", "service"] }
+async-trait.workspace = true
 ipnet.workspace = true
 jiff.workspace = true
+nix.workspace = true
 openssl.workspace = true
 pdf-writer.workspace = true
 qrcode.workspace = true

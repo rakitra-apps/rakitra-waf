@@ -397,3 +397,48 @@ test('the block page is previewed by the server, with the changes that are not a
   await screen.findByText('Apply');
   expect(sent.at(-1)?.body).toMatchObject({ settings: { block_page: wanted }, logo: null });
 });
+
+test('the wizard makes the DNS records after the application is there', async () => {
+  const record = {
+    id: null, kind: 'A', name: 'blog.test', content: '203.0.113.7', data: null, priority: null, ttl: 1,
+    proxied: true, comment: '', tags: [], flatten: false, ipv4_only: false, ipv6_only: false, modified: '',
+  };
+  const link = {
+    domain: 'blog.test', state: 'add', zone: 'blog.test', before: [], after: [record], proxied: true, proxiable: true, note: null,
+  };
+  const proxy = { header: 'cf-connecting-ip', networks: ['192.0.2.0/24'] };
+  let failed = true;
+  const sent = serve({
+    ...routes([...everything, 'dns:read', 'dns:write']),
+    'POST /apps': (body) => {
+      const { dry_run } = body as { dry_run: boolean };
+      return { body: { ...plan, version: dry_run ? null : 2, applied: !dry_run } };
+    },
+    'POST /dns/check': { body: { domains: [link], proxy } },
+    'POST /dns/link': () =>
+      failed
+        ? { status: 503, body: { error: 'main answered HTTP 503' } }
+        : { body: { domains: [{ ...link, state: 'done' }], proxy } },
+  });
+  router.go('/apps');
+  render(App);
+  await press('+ Add application');
+  await addTag('Domain', 'blog.test');
+  await change('Application address 1', '127.0.0.1:3000');
+  expect(await screen.findByText('Has no DNS record yet.')).toBeTruthy();
+  await press('Continue');
+  await press('Continue');
+  await press('Continue');
+  await press('Review and add');
+  await press('Apply');
+  // The application stays, and the records can be tried again.
+  expect(await screen.findByText(/main answered HTTP 503/i)).toBeTruthy();
+  failed = false;
+  await press('Try again');
+  expect(await screen.findByText('Leads to this server now.')).toBeTruthy();
+  const changes = sent.filter(({ method, path }) => method === 'POST' && /^\/(apps|dns\/link)$/.test(path));
+  expect(changes.map(({ path }) => path)).toEqual(['/apps', '/apps', '/dns/link', '/dns/link']);
+  expect(changes[0]?.body).toMatchObject({
+    settings: { client_ip: { header: 'cf-connecting-ip', trusted_proxies: ['192.0.2.0/24'] } },
+  });
+});

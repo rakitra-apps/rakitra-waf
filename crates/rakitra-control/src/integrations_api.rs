@@ -9,7 +9,7 @@ use axum::response::IntoResponse;
 use axum::{Extension, Json};
 use rakitra_client::{
     Alert, Done, Failure, IntegrationTest, Integrations, MetricsChange, MetricsPlan,
-    NotificationsChange, Plan, RemoteAccess, RemoteChange, SyslogChange,
+    NotificationsChange, Plan, RemoteAccess, RemoteChange, SyslogChange, VpnAccess, VpnChange,
 };
 
 use crate::Status;
@@ -119,6 +119,29 @@ pub(crate) async fn set_remote_access(
             change,
             describe_plan,
         )
+        .await
+}
+
+/// How the panel can be opened inside of a VPN, without TLS.
+#[utoipa::path(get, path = "/api/v1/remote-access/vpn", responses((status = 200, body = VpnAccess)))]
+pub(crate) async fn vpn_access(State(status): Shared) -> Json<VpnAccess> {
+    Json(status.manager.vpn_access().await)
+}
+
+/// Works at once.
+#[utoipa::path(post, path = "/api/v1/remote-access/vpn", request_body = VpnChange, responses((status = 200, body = Plan), (status = "4XX", body = Failure)))]
+pub(crate) async fn set_vpn_access(
+    State(status): Shared,
+    Extension(caller): Extension<Caller>,
+    Json(request): Json<VpnChange>,
+) -> Answer<Plan> {
+    let change = status.manager.set_vpn_access(&request, &caller.name);
+    if request.dry_run {
+        return change.await.map(Json).map_err(Problem);
+    }
+    let address = &request.address;
+    status
+        .audited_with(&caller, "vpn-access.change", address, change, describe_plan)
         .await
 }
 

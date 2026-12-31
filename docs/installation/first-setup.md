@@ -68,7 +68,7 @@ If the page says `Your address ... may not open this panel`, you visit from anot
 
 To open the panel only in a VPN, or in a VPN and through a CDN, follow [Private or public access](private-or-public.md).
 
-A VPN that ends on this same server is a special case. Your computer may reach the public address of the server outside the VPN, so the panel sees your ordinary address. To come in through the VPN, let the domain lead to the address that the server has inside the VPN, for example with a line in the `hosts` file of your computer.
+A VPN that ends on this same server is a special case. Your computer may reach the public address of the server outside the VPN, so the panel sees your ordinary address. To come in through the VPN, let the domain lead to the address that the server has inside the VPN, for example with [a DNS record](private-or-public.md#a-name-and-a-certificate-without-a-warning).
 
 [All options](../tutorial/cli/getting-started.md#panel-open), for example for your own certificate, are in the CLI tutorial.
 
@@ -134,7 +134,7 @@ Without HTTPS, passwords can be read on the way. Choose one of two ways. The pac
 
 ### Let's Encrypt
 
-Free certificates that are renewed by themselves. DNS must already point to this server, and port 80 must be open to the internet.
+Free certificates that are renewed by themselves. DNS must already point to this server, and port 80 must be open to the internet. Neither is needed when a [DNS provider](../tutorial/web/dns.md#connect-a-provider) with the domain is connected.
 
 ```sh
 sudo rakitra-waf app set shop --acme --accept-terms --email you@example.com

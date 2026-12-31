@@ -6,10 +6,11 @@
   import House from '@lucide/svelte/icons/house';
   import Cloud from '@lucide/svelte/icons/cloud';
   import Shield from '@lucide/svelte/icons/shield';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { api, ask, message, type Schemas } from '$lib/api/client';
   import { cleanDomain, noExtras, suggestName, type Settings } from '$lib/apps';
   import AppCheck from '$lib/components/app-check.svelte';
+  import DnsLinks from '$lib/components/dns-links.svelte';
   import AppRoute from '$lib/components/app-route.svelte';
   import Review, { type Send } from '$lib/components/review.svelte';
   import Technology from '$lib/components/technology.svelte';
@@ -23,6 +24,7 @@
   import Switch from '$lib/components/ui/switch.svelte';
   import Tags from '$lib/components/ui/tags.svelte';
   import UpstreamTest from '$lib/components/upstream-test.svelte';
+  import { DnsLinker, trust } from '$lib/dns-link.svelte';
   import { router } from '$lib/router.svelte';
   import { n, t } from '$lib/i18n';
   import Say from '$lib/components/say.svelte';
@@ -72,6 +74,12 @@
   let busy = $state(false);
   let error = $state('');
   let done = $state('');
+  const linker = new DnsLinker();
+  $effect(() => {
+    const list = [...domains];
+    // Not after it was added, when the result is shown.
+    untrack(() => void linker.check(list));
+  });
   const chosen = $derived(options.technologies.find((item) => item.id === technology));
   const profile = $derived(chosen?.profile ?? 'general');
   /** Only from addresses that are still there. */
@@ -83,6 +91,9 @@
   const kind = $derived(options.profiles.find((item) => item.id === profile));
   const now = $derived(steps[step]);
 
+  /** The DNS provider knows what is in front of its domains, so nobody has to tell it again. */
+  const asks = $derived(linker.unsure);
+
   const settings: Schemas['AppConfig'] = $derived({
     name: name.trim(),
     domains,
@@ -92,7 +103,10 @@
       backup: false,
     })),
     upstream_http2: http2,
-    client_ip: { header: 'x-forwarded-for', trusted_proxies: behind ? proxies : [] },
+    client_ip: trust(
+      { header: 'x-forwarded-for', trusted_proxies: asks && behind ? proxies : [] },
+      linker.proxy,
+    ),
     tls,
     mode,
   });
@@ -137,6 +151,8 @@
     // The key is not needed any longer.
     extras = noExtras();
     await show(4);
+    // The application stays, whatever becomes of the records.
+    await linker.make();
   }
 </script>
 
@@ -174,8 +190,10 @@
         <Section
           icon={Globe}
           title={t('Point your domain to this server')}
-          about={t('Do this where you manage your DNS, usually at the company where you bought the domain. Until then, visitors still go straight to your application.')}
+          about={linker.links ? undefined : t('Do this where you manage your DNS, usually at the company where you bought the domain. Until then, visitors still go straight to your application.')}
         >
+          <DnsLinks {linker} />
+          {#if !linker.links}
           <dl class="grid gap-x-6 gap-y-1 rounded-control bg-background p-4 sm:grid-cols-[auto_1fr]">
             <dt class="text-muted-foreground">{t('Record type')}</dt>
             <dd><Say text={t('<b>A</b>, and <b>AAAA</b> if this server has an IPv6 address')} /></dd>
@@ -184,6 +202,7 @@
             <dt class="text-muted-foreground">{t('Value')}</dt>
             <dd>{t('The public IP address of this server')}</dd>
           </dl>
+          {/if}
           <p class="text-muted-foreground">
             {t('A change can take a few minutes up to a day to reach everyone.')}
             {#if tls?.acme}{t('The certificate is requested once the domain points here.')}{/if}
@@ -261,6 +280,21 @@
               bind:value={name}
             />
           </Card>
+          {#if linker.links || linker.error || linker.busy}
+            <Section
+              icon={Globe}
+              title={t('Where your domains lead')}
+              about={t('Records are only changed after the application is added.')}
+            >
+              <DnsLinks {linker} />
+              {#if linker.proxy && !linker.proxiable}
+                <p class="text-muted-foreground">
+                  {t('Visitors come through Cloudflare. Its addresses are trusted automatically, so you still see the real visitors.')}
+                </p>
+              {/if}
+            </Section>
+          {/if}
+          {#if asks}
           <fieldset>
             <legend class="mb-2 font-semibold">{t('Do visitors come through a CDN or another proxy first?')}</legend>
             <div class="grid gap-3 sm:grid-cols-2">
@@ -292,6 +326,7 @@
                 bind:value={proxies}
               />
             </Card>
+          {/if}
           {/if}
           <details class="rounded-card border bg-card p-4">
             <summary class="cursor-pointer font-semibold">{t('What can I protect, and what not?')}</summary>
@@ -383,7 +418,7 @@
         upstreams={upstreams.map((item) => item.address)}
         https={tls !== null}
         {mode}
-        {behind}
+        behind={(asks && behind) || !!linker.proxy}
       />
       {#if step > 0}
         <dl class="mt-5 space-y-2 border-t pt-4">

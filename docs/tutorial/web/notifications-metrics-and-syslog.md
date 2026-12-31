@@ -72,4 +72,4 @@ Choose Server, Monitoring. Prometheus or Grafana can read how busy this server i
 
 ---
 
-Previous: [Users, tokens, and audit in the web panel](users-tokens-and-audit.md) · Next: [Data and privacy in the web panel](data-and-privacy.md)
+Previous: [Users, tokens, and audit in the web panel](users-tokens-and-audit.md) · Next: [DNS in the web panel](dns.md)

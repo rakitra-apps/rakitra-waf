@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Fields to fill in.
 
+use std::borrow::Cow;
+
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -91,11 +93,24 @@ enum Kind {
     Choice(Vec<(String, String)>, usize),
 }
 
+/// Some come from the server.
+type Words = Cow<'static, str>;
+
 #[derive(Debug, Clone)]
 struct Field {
-    label: &'static str,
-    hint: &'static str,
+    label: Words,
+    hint: Words,
     kind: Kind,
+}
+
+impl Field {
+    fn new(label: impl Into<Words>, hint: impl Into<Words>, kind: Kind) -> Self {
+        Self {
+            label: label.into(),
+            hint: hint.into(),
+            kind,
+        }
+    }
 }
 
 #[derive(Debug, Default, Clone)]
@@ -113,23 +128,23 @@ pub enum Answer {
 
 impl Form {
     /// Text that is not shown.
-    pub fn secret(mut self, label: &'static str, hint: &'static str) -> Self {
+    pub fn secret(mut self, label: impl Into<Words>, hint: impl Into<Words>) -> Self {
         let kind = Kind::Secret(Input::default());
-        self.fields.push(Field { label, hint, kind });
+        self.fields.push(Field::new(label, hint, kind));
         self
     }
 
-    pub fn text(mut self, label: &'static str, hint: &'static str, value: &str) -> Self {
+    pub fn text(mut self, label: impl Into<Words>, hint: impl Into<Words>, value: &str) -> Self {
         let kind = Kind::Text(Input::new(value));
-        self.fields.push(Field { label, hint, kind });
+        self.fields.push(Field::new(label, hint, kind));
         self
     }
 
     /// Starts with the option that has this value, or else the first one.
     pub fn choice<V: Into<String>, L: Into<String>>(
         mut self,
-        label: &'static str,
-        hint: &'static str,
+        label: impl Into<Words>,
+        hint: impl Into<Words>,
         options: impl IntoIterator<Item = (V, L)>,
         value: &str,
     ) -> Self {
@@ -139,11 +154,11 @@ impl Form {
             .collect();
         let index = options.iter().position(|(known, _)| known == value);
         let kind = Kind::Choice(options, index.unwrap_or(0));
-        self.fields.push(Field { label, hint, kind });
+        self.fields.push(Field::new(label, hint, kind));
         self
     }
 
-    pub fn yes_no(self, label: &'static str, hint: &'static str, value: bool) -> Self {
+    pub fn yes_no(self, label: impl Into<Words>, hint: impl Into<Words>, value: bool) -> Self {
         let value = if value { "yes" } else { "no" };
         self.choice(label, hint, [("no", "No"), ("yes", "Yes")], value)
     }
@@ -176,7 +191,7 @@ impl Form {
         split(self.get(label))
     }
 
-    pub fn needs(&self, label: &'static str) -> Result<String, String> {
+    pub fn needs(&self, label: &str) -> Result<String, String> {
         self.some(label)
             .ok_or_else(|| format!("{label} is required"))
     }
@@ -208,8 +223,11 @@ impl Form {
     pub fn draw(&self, frame: &mut Frame, area: Rect, theme: Theme) {
         let label_width = self.fields.iter().map(|field| field.label.chars().count());
         let label_width = label_width.max().unwrap_or(0);
-        let hint = self.fields.get(self.focus).map_or("", |field| field.hint);
-        let hint = wrap(&[theme.span(hint, Tone::Muted).into()], area.width);
+        let hint = self.fields.get(self.focus).map_or("", |field| &*field.hint);
+        let hint = wrap(
+            &[theme.span(hint.to_owned(), Tone::Muted).into()],
+            area.width,
+        );
         let hint_height = if self.fields.iter().all(|field| field.hint.is_empty()) {
             0
         } else {

@@ -10,12 +10,15 @@ mod block_page;
 mod certificates;
 mod cluster;
 mod data;
+mod dns;
 mod feeds;
 mod geoip;
 mod incidents;
 mod integrations;
 mod kubernetes;
+mod links;
 mod metrics;
+mod networks;
 mod observe;
 mod onboarding;
 mod remote;
@@ -38,7 +41,7 @@ use rakitra_client::{
     RecordedRequest, Reloaded, Replay, ReplayProgress, ReplayRequest, Rollback, Version,
     VersionDetail,
 };
-use rakitra_proxy::{GeoDatabase, Locked, Origin};
+use rakitra_proxy::{GeoDatabase, IssueProblem, Locked, Origin};
 use rakitra_rules::{
     AppException, Config, ConfigError, ModeName, RuleAction, RuleConfig, Snapshot, loosened,
 };
@@ -121,6 +124,10 @@ pub trait DataPlane: Send + Sync + 'static {
     fn schema(&self, app: &str) -> Option<serde_json::Value>;
     /// Uses a certificate and its key, both PEM, for the panel at the address of the proxy.
     fn set_panel_certificate(&self, chain: &[u8], key: &[u8]) -> Result<(), String>;
+    /// Why the panel has no certificate from Let's Encrypt.
+    fn panel_problem(&self) -> Option<IssueProblem> {
+        None
+    }
 }
 
 pub struct Manager {
@@ -145,6 +152,9 @@ pub struct Manager {
     /// The id of the running replay, and how far it is.
     progress: std::sync::Mutex<Option<(String, ReplayProgress)>>,
     metrics: metrics::Listener,
+    vpn: crate::vpn::Listener,
+    watch: std::sync::Mutex<networks::Watch>,
+    listed: dns::Listed,
     observer: observe::Observer,
     /// Names of the nodes that may connect, of the active configuration.
     nodes: std::sync::Mutex<Vec<String>>,
@@ -184,6 +194,9 @@ impl Manager {
             path: path.to_owned(),
             started: config.clone(),
             metrics: metrics::Listener::new(config.metrics.clone()),
+            vpn: crate::vpn::Listener::new(&config.admin),
+            watch: std::sync::Mutex::default(),
+            listed: dns::Listed::default(),
             observer,
             plane,
             recorder,
@@ -279,6 +292,7 @@ impl Manager {
                 self.scheduled_backup().await;
                 self.update_threats().await;
             }
+            self.watch_dns(follows).await;
             tokio::select! {
                 () = tokio::time::sleep(CHECK) => {}
                 _ = shutdown.wait_for(|stop| *stop) => return,
@@ -311,6 +325,7 @@ impl Manager {
             .map_err(Refusal::Invalid)?;
         self.recorder.configure(&config);
         self.metrics.configure(config.metrics.as_ref());
+        self.vpn.configure(&config.admin);
         self.observer.configure(&config.ebpf);
         *active = Active { yaml, config };
         Ok(warnings)
@@ -418,6 +433,7 @@ impl Manager {
             .map_err(Refusal::Invalid)?;
         self.recorder.configure(config);
         self.metrics.configure(config.metrics.as_ref());
+        self.vpn.configure(&config.admin);
         self.observer.configure(&config.ebpf);
         *self.nodes.lock().unwrap_or_else(PoisonError::into_inner) = node_names(&config.cluster);
         warnings.extend(integrations::warnings(config).await);
@@ -426,10 +442,11 @@ impl Manager {
         if old.proxy.listen != now.proxy.listen || old.proxy.listen_tls != now.proxy.listen_tls {
             warnings.push("proxy address changes take effect after a restart".into());
         }
-        // Behind the proxy, the panel opens and closes at once.
+        // Behind the proxy and in the VPN, the panel opens and closes at once.
         let bound = |config: &Config| {
             let mut admin = config.admin.clone();
             admin.remote = admin.remote.filter(|_| config.shared_panel().is_none());
+            admin.vpn = None;
             admin
         };
         if bound(old) != bound(now) {
@@ -1111,6 +1128,8 @@ impl Manager {
             &self.plane.apps(),
             self.store.get(),
             self.recorder.dropped(),
+            self.vpn.error(),
+            self.look_at_dns(&config).await,
         )
         .await
     }

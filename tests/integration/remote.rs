@@ -553,3 +553,127 @@ fn a_cdn_can_connect_before_the_certificate_is_issued() {
     assert!(open("blog.test").is_none());
     assert!(open("other.test").is_none());
 }
+
+/// Asks the panel inside of the VPN, which stands for another address of this computer here.
+fn ask_vpn(address: SocketAddr, host: &str) -> String {
+    let Ok(stream) = std::net::TcpStream::connect(address) else {
+        return String::new();
+    };
+    let request =
+        format!("GET /api/v1/health HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
+    exchange(stream, request.as_bytes())
+}
+
+#[test]
+fn the_panel_opens_in_a_vpn_without_a_certificate() {
+    let waf = Waf::launch(|setup| {
+        format!(
+            "apps: [{{name: shop, domains: [shop.test], upstreams: ['{}'], mode: block}}]\n\
+             {TRAVERSAL_RULE}",
+            setup.upstream
+        )
+    });
+    assert!(eventually(|| waf
+        .cli(&["panel", "status"])
+        .status
+        .success()));
+    let open = |address: &str, allow: &str| {
+        let arguments = ["panel", "vpn", "open", address, "--allow", allow];
+        waf.cli(&[&arguments[..], &["--yes", "--accept-loosening"]].concat())
+    };
+    // Without TLS, nothing may be open to the internet.
+    for (address, allow, reason) in [
+        ("203.0.113.5", "10.8.0.0/24", "private address"),
+        ("0.0.0.0", "10.8.0.0/24", "private address"),
+        ("10.8.0.1", "203.0.113.0/24", "not a private network"),
+    ] {
+        let refused = open(address, allow);
+        let error = String::from_utf8_lossy(&refused.stderr);
+        assert!(!refused.status.success(), "{address} {allow}");
+        assert!(error.contains(reason), "{error}");
+    }
+
+    // The VPN is off, so the address does not exist. Everything else goes on.
+    assert!(open("10.255.254.253", "10.255.254.0/24").status.success());
+    let waits = || !waf.ask(&["panel", "vpn", "status"])["open"]["error"].is_null();
+    assert!(eventually(waits), "{}", waf.logs());
+    assert!(waf.get("shop.test", "/", "").starts_with("HTTP/1.1 200"));
+
+    let done = open("::1", "::1/128");
+    assert!(done.status.success(), "{done:?}");
+    let said = String::from_utf8_lossy(&done.stdout).into_owned();
+    assert!(!said.contains("restart"), "{said}");
+    let status = waf.ask(&["panel", "vpn", "status"]);
+    let url = status["open"]["url"].as_str().unwrap().to_owned();
+    let host = url.trim_start_matches("http://").to_owned();
+    let address: SocketAddr = host.parse().unwrap();
+    let works = || ask_vpn(address, &host).starts_with("HTTP/1.1 200");
+    assert!(eventually(works), "{status}\n{}", waf.logs());
+    // Another website cannot use the browser of an admin to get in.
+    assert!(ask_vpn(address, "evil.test").starts_with("HTTP/1.1 421"));
+
+    // Another device of the VPN gets no answer, and neither does anyone after it was closed.
+    assert!(open("::1", "fd00::2/128").status.success());
+    assert!(eventually(|| ask_vpn(address, &host).is_empty()));
+    assert!(
+        waf.cli(&["panel", "vpn", "close", "--yes"])
+            .status
+            .success()
+    );
+    let closed = || std::net::TcpStream::connect(address).is_err();
+    assert!(eventually(closed), "{}", waf.logs());
+}
+
+#[test]
+fn the_panel_keeps_the_certificate_that_was_chosen() {
+    let authority = Authority::new();
+    let waf = Waf::launch(|setup| {
+        format!(
+            "apps: [{{name: shop, domains: [shop.test], upstreams: ['{}'], mode: block}}]\n\
+             {TRAVERSAL_RULE}",
+            setup.upstream
+        )
+    });
+    assert!(eventually(|| waf
+        .cli(&["panel", "status"])
+        .status
+        .success()));
+    let (chain, key) = authority.issue(&waf.path(""), "panel", &["localhost"]);
+    let open = |more: &[&str]| {
+        let arguments = ["panel", "open", "localhost", "--yes", "--accept-loosening"];
+        waf.cli(&[&arguments[..], more].concat())
+    };
+    let (chain, key) = (chain.to_str().unwrap(), key.to_str().unwrap());
+    let wrong = open(&["--certificate", key, "--key", key]);
+    let error = String::from_utf8_lossy(&wrong.stderr).into_owned();
+    assert!(
+        !wrong.status.success() && error.contains("certificate"),
+        "{error}"
+    );
+
+    let done = open(&["--certificate", chain, "--key", key, "--allow", "127.0.0.1"]);
+    assert!(done.status.success(), "{done:?}");
+    let host = format!("localhost:{}", waf.tls.port());
+    let ask = || ask_proxy(&waf, &authority, Client::default(), "localhost", &host);
+    assert!(
+        eventually(|| ask().starts_with("HTTP/1.1 200")),
+        "{}",
+        ask()
+    );
+    let before = waf.ask(&["panel", "status"]);
+    assert_eq!(before["own_certificate"], false, "{before}");
+    assert_eq!(before["level"], "safe");
+
+    // Only who may connect changes. Neither the certificate nor its files do.
+    let done = open(&["--allow", "127.0.0.1", "--allow", "203.0.113.7"]);
+    assert!(done.status.success(), "{done:?}");
+    let after = waf.ask(&["panel", "status"]);
+    assert_eq!(after["fingerprint"], before["fingerprint"], "{after}");
+    assert_eq!(after["certificate"], before["certificate"]);
+    assert_eq!(after["acme"], false);
+    assert_eq!(after["level"], "warning");
+    assert!(ask().starts_with("HTTP/1.1 200"));
+    let open_to_all = open(&["--allow-everyone"]);
+    assert!(open_to_all.status.success());
+    assert_eq!(waf.ask(&["panel", "status"])["level"], "danger");
+}

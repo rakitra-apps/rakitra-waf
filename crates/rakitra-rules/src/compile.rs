@@ -146,7 +146,14 @@ impl Snapshot {
 
     /// Index into [`Self::apps`] for a host name without port.
     pub fn find(&self, host: &str) -> Option<usize> {
-        self.by_domain.get(&host.to_ascii_lowercase()).copied()
+        let host = host.to_ascii_lowercase();
+        let exact = self.by_domain.get(&host);
+        // One label, like in certificates.
+        let below = || {
+            let (_, parent) = host.split_once('.')?;
+            self.by_domain.get(&format!("*.{parent}"))
+        };
+        exact.or_else(below).copied()
     }
 }
 
