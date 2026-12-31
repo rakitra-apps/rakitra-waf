@@ -177,7 +177,9 @@ There is a new page about [private and public access](../docs/installation/priva
 
 On December 31, 2026, after the release of 1.2.0, the image on `ghcr.io` could not be downloaded without signing in for a while. The reason is not known. From 1.2.1 on, the workflows check this for the image and the Helm chart. A version is not published while its image is not public.
 
-Building the packages should take less time from the next release on (December 31, 2026). The workflow `release` builds the two programs at the same time, CI no longer builds the static program twice on Intel, and `cargo-about` and `cargo-cyclonedx` are downloaded and checked instead of built. The cache of the libraries does not depend on our version anymore, and `main` keeps it, so it helps from the second release on. In a virtual machine (ARM), the libraries took 459 seconds the first time and 2 seconds with another version, and the licenses and the SBOM were the same as those of 1.2.1. The workflows themselves have not run yet.
+Building the packages should take less time from the next release on (December 31, 2026). The workflow `release` builds the two programs at the same time, CI no longer builds the static program twice on Intel, and `cargo-about` and `cargo-cyclonedx` are downloaded and checked instead of built. The cache of the libraries does not depend on our version anymore, and `main` keeps it, so it helps from the second release on. In a virtual machine (ARM), the libraries took 459 seconds the first time and 2 seconds with another version, and the licenses and the SBOM were the same as those of 1.2.1. The workflows ran for the first time for 1.3.0: `release` took 32 minutes, and 43 minutes for 1.2.1.
+
+Version [1.3.0](https://github.com/rakitra-apps/rakitra-waf/releases/tag/v1.3.0) is released (January 1, 2027), with DNS and the new ways to the panel. All workflows passed at the first attempt. The image, `latest`, and the Helm chart can be downloaded without signing in, and the website lists the version. It was not installed from there again. CodeQL reported one made-up value in the test of a signature, which was closed as "used in tests".
 
 ## Next
 
