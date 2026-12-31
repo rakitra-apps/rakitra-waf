@@ -385,7 +385,8 @@ pub struct AppOptions {
     pub profiles: Vec<ProfileInfo>,
     /// Names that people know, each with the profile that fits.
     pub technologies: Vec<TechnologyInfo>,
-    /// Whether the proxy listens for HTTP, which automatic certificates need.
+    /// Whether automatic certificates are possible: the proxy listens for HTTP, or there is a
+    /// DNS provider.
     pub http: bool,
     /// Whether the proxy listens for HTTPS.
     pub https: bool,

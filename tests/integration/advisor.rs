@@ -461,7 +461,7 @@ fn is_set_up_in_the_tui() {
     let socket = waf.socket().display().to_string();
     let mut tty = Tty::run(80, &format!("{BINARY} tui --socket '{socket}'"));
     tty.sees("● Online");
-    tty.press("6\t\t\t", "[AI Advisor]")
+    tty.press("7\t\t\t", "[AI Advisor]")
         .sees("The Advisor is off")
         .sees("DeepSeek");
     tty.press(

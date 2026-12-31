@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import Activity from "@lucide/svelte/icons/activity";
 import AppWindow from "@lucide/svelte/icons/app-window";
+import Globe from "@lucide/svelte/icons/globe";
 import House from "@lucide/svelte/icons/house";
 import Server from "@lucide/svelte/icons/server";
 import Settings from "@lucide/svelte/icons/settings";
@@ -208,6 +209,31 @@ export const navigation: Section[] = [
         label: t('Remote access'),
         scope: "config:write",
         load: () => import("../pages/remote.svelte"),
+      },
+    ],
+  },
+  {
+    path: "/dns",
+    label: t('DNS Provider'),
+    icon: Globe,
+    pages: [
+      {
+        path: "/dns",
+        label: t('Records'),
+        scope: "dns:read",
+        load: () => import("../pages/dns.svelte"),
+      },
+      {
+        path: "/dns/provider",
+        label: t('Provider'),
+        scope: "config:write",
+        load: () => import("../pages/dns-provider.svelte"),
+      },
+      {
+        path: "/dns/addresses",
+        label: t('Addresses'),
+        scope: "config:write",
+        load: () => import("../pages/dns-addresses.svelte"),
       },
     ],
   },

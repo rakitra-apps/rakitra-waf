@@ -167,6 +167,21 @@ impl Alerts {
         }
     }
 
+    /// Whether people want to hear about certificates.
+    pub fn certificates(&self) -> bool {
+        self.config.load().certificates
+    }
+
+    /// Something that is not about one application.
+    pub fn notice(&self, kind: &str, text: String) {
+        self.tell(vec![Alert {
+            time: now(),
+            kind: kind.into(),
+            app: None,
+            text,
+        }]);
+    }
+
     fn tell(&self, found: Vec<Alert>) {
         for alert in &found {
             tracing::warn!(
@@ -520,6 +535,9 @@ impl Watch {
             }
             None if !why.is_empty() => {
                 format!("The certificate of {name} cannot be issued yet{why}")
+            }
+            Some(days) if !why.is_empty() => {
+                format!("The certificate of {name} could not be renewed, {days} days left{why}")
             }
             _ => return,
         };

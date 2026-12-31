@@ -12,8 +12,9 @@ use crate::ConfigError;
 use crate::advisor::AdvisorConfig;
 use crate::config::{
     AcmeConfig, AdminConfig, AppConfig, BackupConfig, ClientIpConfig, Config, GeoIpConfig,
-    LoggingConfig, RemoteConfig, RuleAction, RuleConfig, StorageConfig,
+    LoggingConfig, RemoteConfig, RuleAction, RuleConfig, StorageConfig, VpnConfig,
 };
+use crate::dns::DnsConfig;
 use crate::integrations::{Integrations, MetricsConfig, NotificationsConfig, telegram_api};
 
 /// Longest list that is written on one line.
@@ -128,6 +129,28 @@ pub fn edit_integrations(yaml: &str, new: &Integrations) -> Result<String, Confi
     checked(text.ok_or(ConfigError::Edit)?, &wanted)
 }
 
+/// The text of a configuration with other DNS providers and addresses.
+pub fn edit_dns(yaml: &str, new: &DnsConfig) -> Result<String, ConfigError> {
+    let old = Config::parse(yaml)?;
+    let wanted = Config {
+        dns: new.clone(),
+        ..old.clone()
+    }
+    .check()?;
+    let settings = |dns: &DnsConfig| {
+        Ok::<_, ConfigError>(match *dns == DnsConfig::default() {
+            true => json!({ "dns": null }),
+            false => json!({ "dns": value(dns)? }),
+        })
+    };
+    let (before, after) = (settings(&old.dns)?, settings(new)?);
+    let mut edits = Vec::new();
+    let text = parse(yaml)
+        .filter(|root| change(yaml, root, &before, &after, &json!({}), &mut edits))
+        .and_then(|_| replace(yaml, edits));
+    checked(text.ok_or(ConfigError::Edit)?, &wanted)
+}
+
 /// Changes how long data is kept, what is recorded and what is masked.
 pub fn edit_data(
     yaml: &str,
@@ -227,9 +250,18 @@ pub fn edit_acme(yaml: &str, new: &AcmeConfig) -> Result<String, ConfigError> {
 
 /// The text of a configuration with other access to the panel from other computers, or without it.
 pub fn edit_remote(yaml: &str, new: Option<&RemoteConfig>) -> Result<String, ConfigError> {
+    edit_admin(yaml, |admin| admin.remote = new.cloned())
+}
+
+/// Opens the panel inside of a VPN, or closes it there.
+pub fn edit_vpn(yaml: &str, new: Option<&VpnConfig>) -> Result<String, ConfigError> {
+    edit_admin(yaml, |admin| admin.vpn = new.cloned())
+}
+
+fn edit_admin(yaml: &str, edit: impl FnOnce(&mut AdminConfig)) -> Result<String, ConfigError> {
     let old = Config::parse(yaml)?;
     let mut wanted = old.clone();
-    wanted.admin.remote = new.cloned();
+    edit(&mut wanted.admin);
     let wanted = wanted.check()?;
     let settings = |config: &Config| Ok::<_, ConfigError>(json!({"admin": value(&config.admin)?}));
     let mut defaults = json!({ "admin": value(&AdminConfig::default())? });
@@ -508,7 +540,9 @@ fn change(
     };
     let nothing = Value::Null;
     let differs = |key: &str| old.get(key) != new.get(key);
-    let kept = |entry: &&Entry| !differs(&entry.key) || !new[&entry.key].is_null();
+    // An empty list may be left out of `new` altogether.
+    let stays = |key: &str| new.get(key).is_some_and(|value| !value.is_null());
+    let kept = |entry: &&Entry| !differs(&entry.key) || stays(&entry.key);
     let Some(last) = entries.iter().rfind(kept) else {
         return false;
     };
@@ -1196,6 +1230,60 @@ rules:
         assert!(text.contains(start), "{text}");
         let refused = edit_acme(FILE, &AcmeConfig::default()).unwrap_err();
         assert!(refused.to_string().contains("accept_terms"), "{refused}");
+    }
+
+    #[test]
+    fn connects_and_forgets_dns_providers() {
+        let mut dns = DnsConfig {
+            addresses: vec!["203.0.113.7".parse().unwrap()],
+            providers: vec![crate::DnsProviderConfig {
+                name: "main".into(),
+                kind: crate::DnsKind::Cloudflare,
+                token_file: "/secrets/dns".into(),
+                api: None,
+            }],
+        };
+        let yaml = edit_dns(FILE, &dns).unwrap();
+        assert!(
+            yaml.contains("203.0.113.7") && yaml.contains("cloudflare"),
+            "{yaml}"
+        );
+        assert!(!yaml.contains("api:"), "{yaml}");
+        dns.providers.clear();
+        dns.addresses.clear();
+        assert_eq!(edit_dns(&yaml, &dns).unwrap().trim_end(), FILE.trim_end());
+    }
+
+    #[test]
+    fn forgets_a_provider_in_any_notation() {
+        let one = |text: &str| {
+            let mut dns = Config::parse(text).unwrap().dns;
+            dns.providers.clear();
+            let new = edit_dns(text, &dns).unwrap();
+            assert_eq!(Config::parse(&new).unwrap().dns, dns, "{new}");
+        };
+        let start = "version: 1\nproxy: {listen: ['0.0.0.0:80']}\n";
+        let api = "'http://127.0.0.1:1'";
+        one(&format!(
+            "{start}dns: {{addresses: [203.0.113.7], providers: [{{name: main, kind: cloudflare, \
+             token_file: '/t', api: {api}}}]}}\n"
+        ));
+        one(&format!(
+            "{start}dns:\n  addresses: [203.0.113.7]\n  providers:\n    - name: main\n      kind: \
+             cloudflare\n      token_file: /t\n"
+        ));
+    }
+
+    #[test]
+    fn opens_and_closes_the_panel_in_the_vpn() {
+        let vpn = VpnConfig {
+            address: "10.8.0.1".parse().unwrap(),
+            allow: vec!["10.8.0.2/32".parse().unwrap()],
+        };
+        let open = edit_vpn(FILE, Some(&vpn)).unwrap();
+        assert_eq!(Config::parse(&open).unwrap().admin.vpn, Some(vpn), "{open}");
+        let closed = edit_vpn(&open, None).unwrap();
+        assert_eq!(Config::parse(&closed).unwrap().admin.vpn, None);
     }
 
     #[test]

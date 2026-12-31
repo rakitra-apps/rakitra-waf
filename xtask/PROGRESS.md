@@ -1,6 +1,6 @@
 # Rakitra WAF progress
 
-As of December 31, 2026. Start here when picking the work back up.
+As of January 1, 2027. Start here when picking the work back up.
 
 Other documents: [business requirements](BUSINESS-REQUIREMENTS.md) (what is being built), [feature status](features.toml), the [documentation](../docs/README.md) (how to install, use, and develop it), and the [changelog](../CHANGELOG.md). The plans and wireframes of finished work are in the Git history before December 30, 2026.
 
@@ -13,6 +13,25 @@ Rakitra WAF is a gatekeeper for websites: it inspects every visitor and turns aw
 Two problems from a first real server are repaired (December 30, 2026), for version 1.1.0. The QR code of `rakitra-waf init` was cut into pieces in some terminals, so it is now drawn with colors instead of characters where possible. The panel for other computers no longer needs port 9443 or a restart: the proxy recognizes it by its domain on port 443. All Rust tests (3 were skipped: Let's Encrypt, shared limits, and eBPF) and 99 web tests passed on macOS. The scanner of macOS read the QR code in both sizes, and the panel was opened over HTTP/2 at the address of the proxy with `curl`. Not tried: a phone, a real browser, and the first real server itself.
 
 The panel now works behind Cloudflare and other CDNs (December 31, 2026), for version 1.2.0. It learns the address of the visitor from the CDN, as applications already did, and Let's Encrypt also works when the CDN sends everything to HTTPS. There are two new pages in the documentation: Quick start, and Behind a CDN or proxy. It was tested with requests like those of a CDN, not with a real one yet.
+
+DNS and new ways to the panel are built (January 1, 2027), for version 1.3.0, in the panel, the TUI, the command line, and the API:
+
+1. The panel in a VPN without HTTPS, your own certificate for the panel, and clear messages about Let's Encrypt.
+2. A menu DNS Provider, with the pages Records, Provider, and Addresses: all records, the proxy, import and export, DNSSEC, and CNAME flattening.
+3. DNS records for new applications and for the panel. When a domain leads elsewhere, a person decides.
+4. Certificates from Let's Encrypt through DNS, also for names that only lead into a VPN and for `*.example.com`.
+5. Also: new addresses of Cloudflare are noticed, the security check looks at DNS, and people are told when a certificate cannot be renewed.
+
+All 654 Rust tests that can run on macOS passed, 3 of them with the test server of Let's Encrypt, and 109 web tests. 37 pages of the panel were checked in a browser. **No real DNS provider was used yet**, only pretend ones that check the signature and the format of each request, and neither was a real VPN. Not tried: PostgreSQL, shared limits, and `cargo deny`, which is not installed here. No native speaker has read the new translations.
+
+The first look of the owner led to two stages:
+
+- **Stage 1 (built):** DNS is a menu of its own, with three pages instead of two tabs in Server, a new design, and new texts in all languages. In the TUI it is `6`, and Settings is `7`.
+- **Stage 2 (built):** ten more providers: AWS Route 53, Porkbun, Infomaniak, OVHcloud, DigitalOcean, Azure DNS, Alibaba Cloud DNS, Tencent Cloud DNS, Spaceship, and Hetzner DNS. Not Namecheap for now. Every provider has its own form, connection test, and format of records. What a provider cannot do, such as the proxy, is not shown. The panel has the real logo of each provider, as files of its own ([sources](../docs/license.md#parts-made-by-others)). The wizard for a new application asks about a proxy only once, and a domain that is added to an application shows where it leads before saving.
+
+Not found in the documentation of the providers, so check it with a real account: how long a comment may be at Porkbun, Hetzner, Azure, Alibaba, and Tencent, the smallest TTL of Infomaniak, how Infomaniak names the domain itself, the name servers of Spaceship, and the names of some menus in the steps. Alibaba has no HTTPS and SVCB records here for the same reason.
+
+Also open: with a token for one test domain, try the records, a proxied application, and a certificate through DNS on the development server.
 
 The whole project is now in English, and work follows [gitflow](../CONTRIBUTING.md).
 
@@ -157,6 +176,8 @@ CI only builds and tries the packages for a new version (December 31, 2026). Bef
 There is a new page about [private and public access](../docs/installation/private-or-public.md), a [list of releases](../docs/releases.md) that `cargo xtask releases` writes from `CHANGELOG.md`, and every page about installing shows how to update and how to install a certain version (December 31, 2026). The steps were run in a virtual machine (ARM) with a real WireGuard connection, a stand-in for the CDN, and a self-made certificate: the panel and a private application answered only the VPN. Going to another version and back was run on Ubuntu, Fedora, Alpine, with the offline package on Ubuntu, Docker Compose, and Helm on `k3s`. Not run: updating from the package repositories to a newer version, going back with data that an older version cannot read, and the steps for the source code. They are released with version 1.2.1, in which the program works the same as in 1.2.0.
 
 On December 31, 2026, after the release of 1.2.0, the image on `ghcr.io` could not be downloaded without signing in for a while. The reason is not known. From 1.2.1 on, the workflows check this for the image and the Helm chart. A version is not published while its image is not public.
+
+Building the packages should take less time from the next release on (December 31, 2026). The workflow `release` builds the two programs at the same time, CI no longer builds the static program twice on Intel, and `cargo-about` and `cargo-cyclonedx` are downloaded and checked instead of built. The cache of the libraries does not depend on our version anymore, and `main` keeps it, so it helps from the second release on. In a virtual machine (ARM), the libraries took 459 seconds the first time and 2 seconds with another version, and the licenses and the SBOM were the same as those of 1.2.1. The workflows themselves have not run yet.
 
 ## Next
 

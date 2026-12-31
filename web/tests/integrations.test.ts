@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 import App from '../src/App.svelte';
 import { router } from '../src/lib/router.svelte';
@@ -124,6 +124,7 @@ test('the panel is opened on a domain after agreeing to the terms', async () => 
     'GET /auth/me': me,
     'GET /alerts': { body: [] },
     'GET /remote-access': { body: null },
+    'GET /remote-access/vpn': { body: { open: null, interfaces: [] } },
     'GET /app-options': { body: { acme: false, http: true, https: true, profiles: [], technologies: [] } },
     'POST /remote-access': () => ({ body: answer }),
   });
@@ -137,7 +138,9 @@ test('the panel is opened on a domain after agreeing to the terms', async () => 
   await fireEvent.paste(proxies, { clipboardData: { getData: () => '198.51.100.0/24\n2001:db8::/32' } });
   await change("Header with the visitor's address", 'cf-connecting-ip');
   await fireEvent.click(screen.getByLabelText(/I accept/));
-  await press('Review and save');
+  // The form for the VPN has the same button.
+  const form = within(proxies.closest('form') ?? document.body);
+  await fireEvent.click(form.getByRole('button', { name: 'Review and save' }));
   const apply = await screen.findByRole('button', { name: 'Apply' });
   expect((apply as HTMLButtonElement).disabled).toBe(true);
   await fireEvent.click(screen.getByLabelText('I want this'));
@@ -152,6 +155,10 @@ test('the panel is opened on a domain after agreeing to the terms', async () => 
     trusted_proxies: ['198.51.100.0/24', '2001:db8::/32'],
     client_ip_header: 'cf-connecting-ip',
     acme: true,
+    source: 'acme',
+    upload: null,
+    certificate: null,
+    key: null,
     consent: { email: '', accept_terms: true },
     dry_run: false,
     accept_loosening: true,

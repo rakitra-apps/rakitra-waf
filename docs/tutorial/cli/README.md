@@ -22,6 +22,7 @@ Read [Getting started](getting-started.md) first. It explains how to connect, ho
 | Ask a language model for advice | [AI Advisor and AI chat](ai-advisor-and-chat.md) |
 | Manage people and programs, and see who changed what | [Users, tokens, and audit](users-tokens-and-audit.md) |
 | Get alerts, and connect Prometheus or a SIEM | [Notifications, metrics, and syslog](notifications-metrics-and-syslog.md) |
+| Let domains lead here, and manage DNS records | [DNS](dns.md) |
 | Choose how long data is kept | [Data and privacy](data-and-privacy.md) |
 | Make and restore a backup | [Backup and restore](backup-and-restore.md) |
 | Install a new version | [Updates](updates.md) |
@@ -52,6 +53,7 @@ Read [Getting started](getting-started.md) first. It explains how to connect, ho
 | [`advisor`](ai-advisor-and-chat.md), [`chat`](ai-advisor-and-chat.md#chat-ask) | Ask a language model |
 | [`user`](users-tokens-and-audit.md), [`token`](users-tokens-and-audit.md#token-list), [`audit`](users-tokens-and-audit.md#audit) | People, programs, and who did what |
 | [`notification`](notifications-metrics-and-syslog.md), [`metrics`](notifications-metrics-and-syslog.md#metrics-status), [`syslog`](notifications-metrics-and-syslog.md#syslog-status) | Connections to other systems |
+| [`dns`](dns.md) | Records at a DNS provider |
 | [`data`](data-and-privacy.md) | Retention, recording, and masking |
 | [`backup`](backup-and-restore.md), [`restore`](backup-and-restore.md#restore) | Backups |
 | [`update`](updates.md) | New versions |

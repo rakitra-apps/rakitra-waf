@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! T02
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crossterm::event::{KeyCode, KeyEvent};
 use rakitra_client::text::hours;
 use rakitra_client::{App, AppCheck, AppRemoval, ModeChange, RequestCheck};
@@ -10,6 +13,7 @@ use ratatui::text::Line;
 
 use super::MODES;
 use super::app::AppView;
+use super::links::{forget, marked};
 use super::wizard::Wizard;
 use crate::form::{Form, FormWindow};
 use crate::review::{Outcome, Review, Step};
@@ -83,18 +87,34 @@ pub fn change_mode(name: String, mode: &str, reason: &str, hours: Option<u32>) -
     })
 }
 
-pub fn removal(name: String) -> Review {
+/// `leave` closes the screen of the application, which is gone then.
+pub fn removal(name: String, leave: bool) -> Review {
     let object = name.clone();
+    let old = Rc::new(RefCell::new(Vec::new()));
+    let records = Rc::clone(&old);
     let title = format!("Delete application {name}");
     Review::new(title, object, async move |client, step: Step| {
         let request = AppRemoval {
             dry_run: step.dry_run,
             accept_loosening: step.accept_loosening,
         };
+        if step.dry_run {
+            let domains = client.app(&name).await?.settings.domains;
+            *records.borrow_mut() = marked(&client, &domains).await;
+        }
         let mut outcome = Outcome::from(client.remove_app(&name, &request).await?);
         let text = "Visitors cannot open this application through this server anymore.";
         outcome.warnings.insert(0, text.into());
         Ok(outcome)
+    })
+    .then(move |cx| {
+        if leave {
+            cx.close();
+        }
+        let old = old.take();
+        if !old.is_empty() {
+            cx.push(forget(old));
+        }
     })
     .risky()
 }
@@ -154,7 +174,7 @@ impl Screen for Apps {
             KeyCode::Enter => cx.push(AppView::new(&app.name)),
             KeyCode::Char('m') => cx.push(mode_form(app.name.clone(), &app.mode)),
             KeyCode::Char('t') => cx.push(Check::new(app.name.clone())),
-            KeyCode::Char('d') => cx.push(removal(app.name.clone())),
+            KeyCode::Char('d') => cx.push(removal(app.name.clone(), false)),
             _ => return false,
         }
         true

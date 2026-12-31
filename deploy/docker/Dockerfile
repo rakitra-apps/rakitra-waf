@@ -17,15 +17,25 @@ COPY web ./
 RUN pnpm build
 RUN pnpm sbom --sbom-format cyclonedx --sbom-type application --out /src/sbom-web.cdx.json
 
-# Licenses of everything that is part of the program, for the packages and the image.
-FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS license-tools
-RUN cargo install --locked --features cli cargo-about@0.9.3
+# Tools that their makers publish ready to run. For a newer one, change the version and both sums.
+FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS tools
+COPY deploy/docker/tools.sh /
+RUN sh /tools.sh
 
-FROM license-tools AS licenses
+# Licenses of everything that is part of the program, for the packages and the image.
+FROM tools AS licenses
 WORKDIR /src
 COPY . .
 COPY --from=web /src/web/dist web/dist
 RUN sh deploy/package/licenses.sh /THIRD-PARTY-LICENSES.txt
+
+# List of the libraries in the static program (CycloneDX SBOM).
+FROM tools AS sbom
+WORKDIR /src
+COPY . .
+RUN cargo cyclonedx --format json --target "$(uname -m)-unknown-linux-musl" \
+        --manifest-path crates/rakitra-waf/Cargo.toml \
+    && mv crates/rakitra-waf/rakitra-waf.cdx.json /sbom.cdx.json
 
 FROM rust:1.100.1-bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS skeleton
 WORKDIR /src
@@ -67,7 +77,6 @@ COPY --from=package /dist/ /
 # Static (musl) program for almost any Linux, packed as an offline package.
 FROM rust:1.100.1-alpine@sha256:1906bb6dd3d6de828a5b0707f06fb35c1f1de4e79c3bceb0193df54e7caa6d32 AS musl-dependencies
 RUN apk add --no-cache build-base cmake perl linux-headers
-RUN cargo install --locked cargo-cyclonedx@0.5.10
 WORKDIR /src
 COPY --from=skeleton /skeleton ./
 COPY deploy/docker/dependencies.sh /
@@ -83,9 +92,10 @@ RUN cargo build --release --locked --package rakitra-waf ${JOBS:+--jobs "$JOBS"}
 RUN mkdir -p /out/run/rakitra-waf /out/var/lib/rakitra-waf
 
 FROM musl AS offline-package
+COPY --from=sbom /sbom.cdx.json /tmp/sbom.cdx.json
 COPY --from=web /src/sbom-web.cdx.json /tmp/sbom-web.cdx.json
 COPY --from=licenses /THIRD-PARTY-LICENSES.txt target/THIRD-PARTY-LICENSES.txt
-RUN sh deploy/package/tarball.sh /dist /tmp/sbom-web.cdx.json
+RUN sh deploy/package/tarball.sh /dist /tmp/sbom.cdx.json /tmp/sbom-web.cdx.json
 
 FROM scratch AS offline
 COPY --from=offline-package /dist/ /
@@ -100,14 +110,12 @@ RUN sh deploy/package/apk/build.sh /apk
 FROM scratch AS apk
 COPY --from=alpine-package /apk/ /
 
-# What CI keeps in its cache: the libraries, and the tools that take minutes to build.
+# What CI keeps in its cache: the libraries, and the tools for .deb and .rpm.
 FROM scratch AS glibc-cache
 COPY --from=glibc-dependencies /dependencies.sh /
-COPY --from=license-tools /usr/local/cargo/bin/cargo-about /
 
 FROM scratch AS musl-cache
 COPY --from=musl-dependencies /dependencies.sh /
-COPY --from=license-tools /usr/local/cargo/bin/cargo-about /
 
 # Must stay last: this is what gets built without --target.
 # The static program needs no libraries, so there is only a list of authorities and a user.

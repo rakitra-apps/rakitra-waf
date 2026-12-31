@@ -7,6 +7,7 @@ mod backup;
 mod chat;
 mod connect;
 mod data;
+mod dns;
 mod incidents;
 mod integrations;
 mod servers;
@@ -29,6 +30,7 @@ pub use backup::*;
 pub use chat::*;
 pub use connect::{Credential, Remote, Target, Url};
 pub use data::*;
+pub use dns::*;
 pub use incidents::*;
 pub use integrations::*;
 pub use servers::{Known, Servers};
@@ -351,6 +353,95 @@ impl<'a> Client<'a> {
 
     pub async fn set_remote_access(&self, change: &RemoteChange) -> Result<Plan, ClientError> {
         self.post("/api/v1/remote-access", change).await
+    }
+
+    pub async fn vpn_access(&self) -> Result<VpnAccess, ClientError> {
+        self.get("/api/v1/remote-access/vpn").await
+    }
+
+    pub async fn set_vpn_access(&self, change: &VpnChange) -> Result<Plan, ClientError> {
+        self.post("/api/v1/remote-access/vpn", change).await
+    }
+
+    pub async fn dns(&self) -> Result<DnsOverview, ClientError> {
+        self.get("/api/v1/dns").await
+    }
+
+    pub async fn set_dns(&self, change: &DnsSettingsChange) -> Result<Plan, ClientError> {
+        self.post("/api/v1/dns", change).await
+    }
+
+    pub async fn dns_addresses(&self) -> Result<DnsAddresses, ClientError> {
+        self.get("/api/v1/dns/addresses").await
+    }
+
+    pub async fn test_dns(&self, test: &DnsTest) -> Result<Done, ClientError> {
+        self.post("/api/v1/dns/test", test).await
+    }
+
+    /// Where domains lead. Changes nothing.
+    pub async fn check_dns(&self, request: &DnsLinkRequest) -> Result<DnsLinks, ClientError> {
+        self.post("/api/v1/dns/check", request).await
+    }
+
+    pub async fn dns_networks(&self) -> Result<DnsNetworks, ClientError> {
+        self.get("/api/v1/dns/networks").await
+    }
+
+    pub async fn trust_dns(&self, change: &DnsNetworksChange) -> Result<Plan, ClientError> {
+        self.post("/api/v1/dns/networks", change).await
+    }
+
+    pub async fn link_dns(&self, request: &DnsLinkRequest) -> Result<DnsLinks, ClientError> {
+        self.post("/api/v1/dns/link", request).await
+    }
+
+    pub async fn unlink_dns(&self, request: &DnsUnlinkRequest) -> Result<DnsPlan, ClientError> {
+        self.post("/api/v1/dns/unlink", request).await
+    }
+
+    pub async fn dns_zones(&self) -> Result<DnsZones, ClientError> {
+        self.get("/api/v1/dns/zones").await
+    }
+
+    pub async fn dns_zone(&self, zone: &str) -> Result<DnsZoneDetail, ClientError> {
+        let path = format!("/api/v1/dns/zones/{}", segment(zone));
+        self.get(&path).await
+    }
+
+    pub async fn change_zone(
+        &self,
+        zone: &str,
+        change: &DnsZoneChange,
+    ) -> Result<DnsPlan, ClientError> {
+        let path = format!("/api/v1/dns/zones/{}", segment(zone));
+        self.post(&path, change).await
+    }
+
+    pub async fn dns_records(
+        &self,
+        zone: &str,
+        query: &DnsQuery,
+    ) -> Result<DnsRecords, ClientError> {
+        let path = format!("/api/v1/dns/zones/{}/search", segment(zone));
+        self.post(&path, query).await
+    }
+
+    pub async fn change_dns(&self, zone: &str, change: &DnsChange) -> Result<DnsPlan, ClientError> {
+        let path = format!("/api/v1/dns/zones/{}/records", segment(zone));
+        self.post(&path, change).await
+    }
+
+    pub async fn import_dns(&self, zone: &str, import: &DnsImport) -> Result<DnsPlan, ClientError> {
+        let path = format!("/api/v1/dns/zones/{}/import", segment(zone));
+        self.post(&path, import).await
+    }
+
+    /// A zone file in the format of BIND.
+    pub async fn export_dns(&self, zone: &str) -> Result<String, ClientError> {
+        let path = format!("/api/v1/dns/zones/{}/export", segment(zone));
+        let bytes = self.fetch(Method::GET, &path, Vec::new()).await?;
+        String::from_utf8(bytes.to_vec()).map_err(unreadable)
     }
 
     pub async fn set_metrics(&self, change: &MetricsChange) -> Result<MetricsPlan, ClientError> {

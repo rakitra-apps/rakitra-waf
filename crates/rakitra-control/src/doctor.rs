@@ -26,8 +26,10 @@ pub(crate) async fn examine(
     apps: &[App],
     store: Option<&Store>,
     dropped: u64,
+    vpn_error: Option<String>,
+    more: Vec<Finding>,
 ) -> Vec<Finding> {
-    let mut findings = Vec::new();
+    let mut findings = more;
     let own = own_addresses();
     for app in &config.apps {
         let status = apps.iter().find(|item| item.name == app.name);
@@ -47,6 +49,7 @@ pub(crate) async fn examine(
     findings.extend(storage(config, store, dropped).await);
     findings.extend(files(config, path));
     findings.extend(remote(config));
+    findings.extend(vpn(config, vpn_error));
     let order = |finding: &Finding| match finding.level.as_str() {
         "critical" => 0,
         "medium" => 1,
@@ -57,7 +60,13 @@ pub(crate) async fn examine(
     findings
 }
 
-fn problem(level: &str, title: &str, evidence: String, impact: &str, fix: &str) -> Finding {
+pub(crate) fn problem(
+    level: &str,
+    title: &str,
+    evidence: String,
+    impact: &str,
+    fix: &str,
+) -> Finding {
     Finding {
         level: level.into(),
         app: None,
@@ -331,6 +340,39 @@ fn detectors(config: &Config, app: &AppConfig) -> Vec<Finding> {
 }
 
 /// Who can reach the login page.
+fn vpn(config: &Config, error: Option<String>) -> Vec<Finding> {
+    let Some(vpn) = &config.admin.vpn else {
+        return Vec::new();
+    };
+    if own_addresses().contains(&vpn.address) {
+        return vec![problem(
+            "critical",
+            "The panel is open without TLS outside of the VPN",
+            format!("{} leads to the internet", vpn.address),
+            "Passwords can be read on the way.",
+            "Set admin.vpn.address to the address of this server in the VPN, or remove admin.vpn.",
+        )];
+    }
+    if let Some(error) = error {
+        return vec![problem(
+            "medium",
+            "The panel cannot be opened in the VPN",
+            format!("{}: {error}", vpn.address),
+            "Only the other ways to the panel work.",
+            "Turn on the VPN on this server, or correct admin.vpn.address. It is tried again every few \
+             seconds.",
+        )];
+    }
+    vec![fine(
+        "Panel in the VPN",
+        format!(
+            "{}, for {} addresses or networks",
+            vpn.address,
+            vpn.allow.len()
+        ),
+    )]
+}
+
 fn remote(config: &Config) -> Vec<Finding> {
     const TITLE: &str = "Remote access";
     let Some(remote) = &config.admin.remote else {
@@ -529,7 +571,9 @@ fn files(config: &Config, path: &Path) -> Vec<Finding> {
 }
 
 pub(crate) async fn resolve(host: &str, port: u16) -> Vec<IpAddr> {
-    let found = timeout(WAIT, tokio::net::lookup_host((host, port))).await;
+    // Any name will do for a domain such as `*.example.com`.
+    let host = host.replacen('*', "rakitra-waf", 1);
+    let found = timeout(WAIT, tokio::net::lookup_host((host.as_str(), port))).await;
     let Ok(Ok(found)) = found else {
         return Vec::new();
     };
@@ -558,7 +602,7 @@ pub(crate) fn own_addresses() -> Vec<IpAddr> {
         .collect()
 }
 
-fn is_public(ip: IpAddr) -> bool {
+pub(crate) fn is_public(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => {
             let [a, b, ..] = ip.octets();

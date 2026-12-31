@@ -152,6 +152,28 @@ jobs:
       - id: version
         run: sh .github/scripts/new-version.sh >>"$GITHUB_OUTPUT"
 
+  # Keeps the libraries for the next release. Only from main, because a pull request cannot read
+  # what another one kept. Takes about a minute when no library changed.
+  libraries:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+        libc: [glibc, musl]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/docker/Dockerfile
+          target: ${{ matrix.libc }}-cache
+          cache-from: type=gha,scope=${{ matrix.libc }}-${{ matrix.os }}
+          cache-to: type=gha,scope=${{ matrix.libc }}-${{ matrix.os }},mode=max,ignore-error=true
+
   # The program is built twice, for two C libraries, so at the same time in two jobs. Only the
   # libraries come from a cache. The workflow "release" builds everything from the start.
   packages:
@@ -173,7 +195,6 @@ jobs:
           file: deploy/docker/Dockerfile
           target: glibc-cache
           cache-from: type=gha,scope=glibc-${{ matrix.os }}
-          cache-to: type=gha,scope=glibc-${{ matrix.os }},mode=max,ignore-error=true
       - name: Build the .deb and .rpm packages
         run: docker buildx build -f deploy/docker/Dockerfile --target packages --output dist .
       - name: Install, run and remove the packages
@@ -210,7 +231,6 @@ jobs:
           file: deploy/docker/Dockerfile
           target: musl-cache
           cache-from: type=gha,scope=musl-${{ matrix.os }}
-          cache-to: type=gha,scope=musl-${{ matrix.os }},mode=max,ignore-error=true
       - name: Build the image
         run: |
           docker buildx build -f deploy/docker/Dockerfile --load -t rakitra-waf .
@@ -229,9 +249,10 @@ jobs:
       # Chrome is only on the machines with an Intel or AMD processor.
       - name: Open every page of the panel in a browser
         if: matrix.os == 'ubuntu-latest'
+        # Outside of the repository, because a new file there makes Docker build the program again.
         run: |
-          docker cp "$(docker create rakitra-waf)":/usr/bin/rakitra-waf program
-          node web/scripts/check-pages.js ./program
+          docker cp "$(docker create rakitra-waf)":/usr/bin/rakitra-waf "$RUNNER_TEMP/program"
+          node web/scripts/check-pages.js "$RUNNER_TEMP/program"
       - name: Build the offline package
         run: docker buildx build -f deploy/docker/Dockerfile --target offline --output dist/offline .
       - name: Install it without a network, on an older C library

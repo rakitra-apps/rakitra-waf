@@ -185,6 +185,9 @@ rakitra-waf app add [OPTIONS] --domain <DOMAIN> --upstream <UPSTREAM> <NAME> [SE
 | `--gate-secret-file <FILE>` | not set | File that holds the OIDC client secret. |
 | `--captcha-secret-file <FILE>` | not set | File containing the CAPTCHA provider's secret key. |
 | `--trusted-proxy <LIST>` | not set | IPs or networks of the [CDN or proxy in front](../../installation/cdn.md), separated by spaces, commas, or lines. May be repeated. |
+| `--dns` | off | Also make the [DNS records](dns.md) at your provider. |
+| `--proxied[=true\|false]` | `true` with Cloudflare | With `--dns`: whether visitors go through the proxy of the provider. |
+| `--replace-dns` | off | With `--dns`: also replace records that lead somewhere else. |
 | `--note <NOTE>` | empty | Note for the history. |
 | `--dry-run` | off | Only show the effect. Nothing changes. |
 | `--yes` | off | Do not ask for confirmation. |
@@ -496,6 +499,7 @@ rakitra-waf app remove [OPTIONS] <NAME>
 | Argument or option | Default | Meaning |
 |---|---|---|
 | `<NAME>` | required | Name of the application. |
+| `--dns` | off | Also remove its [DNS records](dns.md) that Rakitra WAF made. |
 | `--dry-run` | off | Only show the effect. Nothing changes. |
 | `--yes` | off | Do not ask for confirmation. |
 

@@ -4,6 +4,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+## [1.3.0] - 2027-01-01
+
+Manage DNS at eleven providers, get certificates through DNS, and open the web panel in a VPN without a domain or with your own certificate.
+
+### Added
+
+- The web panel opens by IP inside of a VPN, without a domain or a certificate: `rakitra-waf panel vpn open`, or Server, Remote access in the web panel and the TUI ([how](docs/installation/private-or-public.md#panel-only-in-the-vpn)). It is refused for public addresses. Older versions do not know the new section `admin.vpn`, so close it before you go back to one.
+- Your own certificate for the panel: upload it in the web panel, in the TUI, or with `panel open --certificate --key`. Rakitra WAF says when browsers will not trust it.
+- `panel status`, the web panel, and the TUI show why Let's Encrypt gave no certificate, and when it is tried again.
+- Manage DNS in the new menu DNS Provider, in the TUI, and with `rakitra-waf dns` ([how](docs/tutorial/web/dns.md)): records, import and export, DNSSEC, and at Cloudflare the proxy and CNAME flattening. It works with Alibaba Cloud DNS, AWS Route 53, Azure DNS, Cloudflare, DigitalOcean, Hetzner, Infomaniak, OVHcloud, Porkbun, Spaceship, and Tencent Cloud DNS, each with [its own form](docs/tutorial/web/dns.md#connect-a-provider). New permissions `dns:read` and `dns:write`, only for admins.
+- New applications get their DNS records automatically when a DNS provider is connected. When a domain leads somewhere else, you see it and choose whether to replace the record. The same for domains that you add to an application later. Also for the panel, publicly or only in the VPN.
+- Applications behind Cloudflare trust its addresses without a list to copy. You are told when Cloudflare has new ones.
+- Certificates from Let's Encrypt through DNS (`acme.challenge`), also for names that only lead into a VPN, and for `*.example.com`. Applications can now have such domains.
+- The security check looks at DNS: domains that do not lead here, records that show the address of the server, and credentials that do not work. Notifications tell when a certificate could not be renewed.
+- Older versions refuse a configuration with `dns`, `acme.challenge`, or a domain with `*`. Remove them before you go back to one.
+- Documentation: a Go example on the page about [the visitor's address](docs/configuration/visitor-information.md#go), by [@hamim7xa-eng](https://github.com/hamim7xa-eng) (#52).
+
+### Changed
+
+- In the TUI, `6` opens DNS, and Settings moved to `7`.
+- `panel open` keeps the present certificate unless you choose another one. Before, it went back to Let's Encrypt each time. `--acme` or `--accept-terms` choose Let's Encrypt.
+- When Let's Encrypt says that there were too many orders, the next attempt waits until it accepts them again. New names do not wait for an old failure.
+- Whoever opens the panel for everyone has to agree to exactly that.
+
 ## [1.2.1] - 2026-12-31
 
 Documentation for private access, updates, and certain versions. The program works the same as 1.2.0.

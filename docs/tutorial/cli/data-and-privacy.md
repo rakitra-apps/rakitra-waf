@@ -122,4 +122,4 @@ A name is the name of a field, header, or cookie. A secret inside an address, su
 
 ---
 
-Previous: [Notifications, metrics, and syslog in the CLI](notifications-metrics-and-syslog.md) · Next: [Backup and restore in the CLI](backup-and-restore.md)
+Previous: [DNS in the CLI](dns.md) · Next: [Backup and restore in the CLI](backup-and-restore.md)

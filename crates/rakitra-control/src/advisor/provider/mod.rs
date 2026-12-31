@@ -333,6 +333,7 @@ impl Talk {
         let sent = outgoing::call(Request {
             url,
             headers,
+            method: None,
             body: Some(body),
             ca: None,
             limit: MAX_ANSWER,

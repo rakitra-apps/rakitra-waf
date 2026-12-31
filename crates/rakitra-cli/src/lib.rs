@@ -10,6 +10,7 @@ mod chat;
 mod cluster;
 mod connect;
 mod data;
+mod dns;
 mod incidents;
 mod integrations;
 mod manage;
@@ -38,6 +39,7 @@ pub use backup::{BackupCommand, read_passphrase};
 pub use cluster::ClusterCommand;
 pub use connect::{LoginArgs, Place, open};
 pub use data::DataCommand;
+pub use dns::DnsCommand;
 pub use integrations::{MetricsCommand, NotificationCommand, SyslogCommand};
 pub use manage::{
     EventsCommand, ExceptionCommand, FalsePositiveCommand, HistoryCommand, ReplayArgs,
@@ -206,6 +208,11 @@ pub enum Command {
         #[command(subcommand)]
         command: PanelCommand,
     },
+    /// Manage domains and DNS records at a provider
+    Dns {
+        #[command(subcommand)]
+        command: DnsCommand,
+    },
     /// Set up and view metrics for Prometheus
     Metrics {
         #[command(subcommand)]
@@ -303,6 +310,7 @@ pub fn execute(command: &Command) -> Result<bool> {
         Command::Backup { command } => backup::execute(command),
         Command::Update { command } => update::execute(command),
         Command::Panel { command } => panel::panel(command),
+        Command::Dns { command } => dns::execute(command),
         Command::Metrics { command } => integrations::metrics(command),
         Command::Notification { command } => integrations::notifications(command),
         Command::Syslog { command } => integrations::syslog(command),

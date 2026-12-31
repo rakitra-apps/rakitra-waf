@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use std::net::{IpAddr, SocketAddr};
-use std::sync::{Arc, PoisonError};
-use std::time::Duration;
+use std::sync::{Arc, OnceLock, PoisonError};
+use std::time::{Duration, SystemTime};
 
 use arc_swap::{ArcSwap, ArcSwapOption};
 use async_trait::async_trait;
@@ -26,7 +26,7 @@ use rakitra_rules::{
 use tokio::sync::OwnedSemaphorePermit;
 use tokio::time::Instant;
 
-use crate::acme::{CHALLENGE_PATH, Challenges};
+use crate::acme::{CHALLENGE_PATH, Challenges, DnsProof};
 use crate::geo::{GeoDatabase, Origin};
 use crate::messages::{Learned, Messages, is_grpc};
 use crate::observer::{Finished, Observation, Observer};
@@ -72,6 +72,18 @@ pub struct Gateway {
     pub(crate) learned: Arc<Learned>,
     /// Certificate of the panel. The control plane takes care of it.
     panel: Arc<ArcSwapOption<Certificate>>,
+    /// Why the authority gave no certificate for the panel.
+    panel_problem: Arc<ArcSwapOption<IssueProblem>>,
+    /// Set once, by the control plane.
+    dns: Arc<OnceLock<Arc<dyn DnsProof>>>,
+}
+
+/// The last attempt to get a certificate failed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IssueProblem {
+    pub error: String,
+    /// When it is tried again.
+    pub retry: SystemTime,
 }
 
 /// State of one application, for display.
@@ -110,6 +122,8 @@ impl Gateway {
                 limiter: Arc::default(),
                 learned: Arc::default(),
                 panel: Arc::default(),
+                panel_problem: Arc::default(),
+                dns: Arc::default(),
                 shield: Arc::new(
                     Shield::new(Arc::new(LoginGuard::default())).map_err(StateError::General)?,
                 ),
@@ -180,6 +194,25 @@ impl Gateway {
         let certificate = Certificate::from_pem(chain, key)?;
         self.panel.store(Some(Arc::new(certificate)));
         Ok(())
+    }
+
+    /// Absent while the panel has a certificate, or needs none from an authority.
+    pub fn panel_problem(&self) -> Option<IssueProblem> {
+        self.panel_problem.load().as_deref().cloned()
+    }
+
+    /// Lets certificates be requested with DNS records.
+    pub fn set_dns(&self, dns: Arc<dyn DnsProof>) {
+        // A second one would do the same.
+        let _ = self.dns.set(dns);
+    }
+
+    pub(crate) fn dns(&self) -> Option<Arc<dyn DnsProof>> {
+        self.dns.get().cloned()
+    }
+
+    pub(crate) fn set_panel_problem(&self, problem: Option<IssueProblem>) {
+        self.panel_problem.store(problem.map(Arc::new));
     }
 
     pub(crate) fn panel_certificate(&self) -> Option<Arc<Certificate>> {

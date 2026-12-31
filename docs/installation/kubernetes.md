@@ -17,7 +17,7 @@ A Helm chart installs Rakitra WAF in a cluster. It was tested on `kind` and on `
 The chart is at `oci://ghcr.io/rakitra-apps/charts/rakitra-waf`, and uses the image `ghcr.io/rakitra-apps/rakitra-waf` of the same version. Take one from the [list of releases](../releases.md). For example:
 
 ```sh
-VERSION=1.2.1
+VERSION=1.3.0
 ```
 
 ## Step 2, as a gateway
@@ -167,7 +167,7 @@ config:
 Read [Before an update](upgrade-and-uninstall.md#before-an-update) first. Then set the new version, and give the same values as before:
 
 ```sh
-VERSION=1.2.1
+VERSION=1.3.0
 helm upgrade waf oci://ghcr.io/rakitra-apps/charts/rakitra-waf --version "$VERSION" \
   --values my-values.yaml
 kubectl rollout status deploy/waf-rakitra-waf

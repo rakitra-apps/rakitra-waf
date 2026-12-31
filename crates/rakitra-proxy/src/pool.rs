@@ -102,7 +102,7 @@ impl Pool {
                 let template = template(app, &address, ca.clone());
                 let health_path = app.health_check.as_ref().map(|check| HealthRequest {
                     path: check.path.clone(),
-                    host: app.domains.first().cloned().unwrap_or_default(),
+                    host: app.host().unwrap_or_default(),
                     timeout: Duration::from_secs(check.timeout_seconds),
                 });
                 Some(Arc::new(Upstream {

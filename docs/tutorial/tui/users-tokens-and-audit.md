@@ -2,11 +2,11 @@
 
 [Rakitra WAF documentation](../../README.md) › [Tutorials](../README.md) › [TUI tutorial](README.md)
 
-People sign in with an account. Programs use a token. The audit log shows who did what. All three are under `6` Settings. The same topic for the [CLI](../cli/users-tokens-and-audit.md) and the [web panel](../web/users-tokens-and-audit.md).
+People sign in with an account. Programs use a token. The audit log shows who did what. All three are under `7` Settings. The same topic for the [CLI](../cli/users-tokens-and-audit.md) and the [web panel](../web/users-tokens-and-audit.md).
 
 ## Users
 
-Press `6`.
+Press `7`.
 
 ```text
 ─ Settings ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -100,7 +100,7 @@ Select the person and press `d`. They are signed out everywhere and cannot sign 
 
 ## API tokens
 
-Press `6`, then Tab.
+Press `7`, then Tab.
 
 ```text
 ─ Settings ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -156,7 +156,7 @@ The line below the field lists all permissions. Give a program only what it need
 
 ## Audit log
 
-Press `6`, then Tab six times. Nobody can change this list, not even an admin.
+Press `7`, then Tab six times. Nobody can change this list, not even an admin.
 
 ```text
 ─ Settings ─────────────────────────────────────────────────────────────────────────────────────────────────────────

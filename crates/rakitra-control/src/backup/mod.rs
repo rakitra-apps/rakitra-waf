@@ -196,6 +196,8 @@ fn named(config: &Config) -> Vec<PathBuf> {
         config.backup.passphrase_file.clone(),
         config.advisor.api_key_file.clone(),
     ];
+    let providers = config.dns.providers.iter();
+    files.extend(providers.map(|provider| Some(provider.token_file.clone())));
     for app in &config.apps {
         let tls = app.tls.as_ref();
         files.push(tls.and_then(|tls| tls.certificate.clone()));

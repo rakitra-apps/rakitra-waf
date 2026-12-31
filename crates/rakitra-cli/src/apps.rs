@@ -10,14 +10,15 @@ use base64::prelude::BASE64_STANDARD;
 use clap::builder::{PossibleValuesParser, TypedValueParser};
 use clap::{Args, Subcommand, ValueEnum};
 use rakitra_client::{
-    AcmeConsent, App, AppChange, AppRemoval, AppSecrets, CertificateUpload, ModeChange,
-    RequestCheck, UpstreamTest,
+    AcmeConsent, App, AppChange, AppRemoval, AppSecrets, CertificateUpload, DnsLinkRequest,
+    ModeChange, RequestCheck, UpstreamTest,
 };
 use rakitra_rules::{Profile, TECHNOLOGIES};
 use serde_json::{Map, Value, json};
 
 use rakitra_client::text::localize;
 
+use crate::dns::Proxied;
 use crate::manage::{Consent, Loosening, change, date, hours, one_line};
 use crate::{Server, ask, print};
 
@@ -210,6 +211,14 @@ pub enum AppCommand {
         /// Other settings, as in `app set`
         #[arg(value_parser = assignment)]
         settings: Vec<Assignment>,
+        /// Also make the DNS records at your provider, see `rakitra-waf dns`
+        #[arg(long)]
+        dns: bool,
+        #[command(flatten)]
+        proxied: Proxied,
+        /// With --dns: also replace records that lead somewhere else
+        #[arg(long, requires = "dns")]
+        replace_dns: bool,
         #[arg(long, default_value = "")]
         note: String,
         #[command(flatten)]
@@ -296,6 +305,9 @@ pub enum AppCommand {
     /// Delete an application and its own rules. Its visitors are refused from then on
     Remove {
         name: String,
+        /// Also remove the DNS records that Rakitra WAF made for it
+        #[arg(long)]
+        dns: bool,
         #[command(flatten)]
         consent: Consent,
         #[command(flatten)]
@@ -360,6 +372,9 @@ pub fn execute(command: &AppCommand) -> Result<bool> {
             secrets,
             trusted_proxy,
             settings,
+            dns,
+            proxied,
+            replace_dns,
             note,
             consent,
             server,
@@ -374,9 +389,27 @@ pub fn execute(command: &AppCommand) -> Result<bool> {
             if let Some(proxies) = networks(trusted_proxy)? {
                 new["client_ip"]["trusted_proxies"] = proxies.into();
             }
+            let mut link = DnsLinkRequest {
+                domains: domain.clone(),
+                proxied: proxied.proxied,
+                ..DnsLinkRequest::default()
+            };
+            if *dns {
+                let found = ask(server, async |client| client.check_dns(&link).await)?;
+                if *replace_dns {
+                    link.replace = found.others();
+                }
+                if let Some(proxy) = found.trusted(proxied.proxied != Some(false)) {
+                    proxy.trust(&mut new);
+                }
+                let mut err = io::stderr().lock();
+                writeln!(err, "DNS, after the application is added:")?;
+                crate::dns::preview(&mut err, &found)?;
+                writeln!(err)?;
+            }
             assign(&mut new, settings)?;
             let upload = tls.upload()?;
-            return change(server, consent, &Loosening::none(), async |client, step| {
+            let added = change(server, consent, &Loosening::none(), async |client, step| {
                 let request = AppChange {
                     settings: new.clone(),
                     revision: None,
@@ -390,7 +423,11 @@ pub fn execute(command: &AppCommand) -> Result<bool> {
                     accept_loosening: step.accept_loosening,
                 };
                 client.add_app(&request).await
-            });
+            })?;
+            if added && *dns && !consent.dry_run {
+                return crate::dns::linked(server, &link);
+            }
+            return Ok(added);
         }
         AppCommand::Set {
             name,
@@ -415,7 +452,11 @@ pub fn execute(command: &AppCommand) -> Result<bool> {
             assign(&mut new, settings)?;
             let logo = page.upload()?;
             let upload = tls.upload()?;
-            return change(server, consent, loosening, async |client, step| {
+            let names = |settings: &Value| -> Vec<String> {
+                serde_json::from_value(settings["domains"].clone()).unwrap_or_default()
+            };
+            let (old, new_names) = (names(&serde_json::to_value(&detail.settings)?), names(&new));
+            let changed = change(server, consent, loosening, async |client, step| {
                 let request = AppChange {
                     settings: new.clone(),
                     revision: Some(detail.revision.clone()),
@@ -429,7 +470,24 @@ pub fn execute(command: &AppCommand) -> Result<bool> {
                     accept_loosening: step.accept_loosening,
                 };
                 client.set_app(name, &request).await
-            });
+            })?;
+            if changed && !consent.dry_run {
+                let only = |some: &[String], other: &[String]| {
+                    let some = some.iter().filter(|name| !other.contains(name));
+                    some.map(String::as_str).collect::<Vec<_>>().join(" ")
+                };
+                let (come, gone) = (only(&new_names, &old), only(&old, &new_names));
+                if !come.is_empty() {
+                    writeln!(io::stderr(), "DNS records: rakitra-waf dns link {come}")?;
+                }
+                if !gone.is_empty() {
+                    writeln!(
+                        io::stderr(),
+                        "Old DNS records: rakitra-waf dns unlink {gone}"
+                    )?;
+                }
+            }
+            return Ok(changed);
         }
         AppCommand::Mode {
             name,
@@ -519,16 +577,28 @@ pub fn execute(command: &AppCommand) -> Result<bool> {
         }
         AppCommand::Remove {
             name,
+            dns,
             consent,
             server,
         } => {
-            return change(server, consent, &Loosening::none(), async |client, step| {
+            let domains = if *dns {
+                ask(server, async |client| client.app(name).await)?
+                    .settings
+                    .domains
+            } else {
+                Vec::new()
+            };
+            let removed = change(server, consent, &Loosening::none(), async |client, step| {
                 let request = AppRemoval {
                     dry_run: step.dry_run,
                     accept_loosening: step.accept_loosening,
                 };
                 client.remove_app(name, &request).await
-            });
+            })?;
+            if removed && *dns {
+                crate::dns::forget(server, domains, consent.dry_run)?;
+            }
+            return Ok(removed);
         }
     }
     Ok(true)

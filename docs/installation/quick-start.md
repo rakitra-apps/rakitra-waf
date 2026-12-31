@@ -22,7 +22,7 @@ The example protects an application that runs on the same server at `127.0.0.1:3
 
 ## 1. Point your domains to the server
 
-At your DNS provider, make an `A` record for `shop.example.com` and one for `waf.example.com`, both with the public IP address of the server. Any DNS provider works.
+At your DNS provider, make an `A` record for `shop.example.com` and one for `waf.example.com`, both with the public IP address of the server. Any DNS provider works. With [many of them](../tutorial/web/dns.md#connect-a-provider), Rakitra WAF can also make the records for you later.
 
 Do you want to hide that address behind Cloudflare or another CDN? You can turn that on now, and do the extra commands in step 7.
 

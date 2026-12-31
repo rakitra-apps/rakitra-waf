@@ -38,4 +38,4 @@ New names count from now on. What was stored before stays as it is until it is d
 
 ---
 
-Previous: [Notifications, metrics, and syslog in the web panel](notifications-metrics-and-syslog.md) · Next: [Backup and restore in the web panel](backup-and-restore.md)
+Previous: [DNS in the web panel](dns.md) · Next: [Backup and restore in the web panel](backup-and-restore.md)

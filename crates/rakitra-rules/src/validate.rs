@@ -6,8 +6,8 @@ use std::net::IpAddr;
 use ipnet::IpNet;
 
 use crate::config::{
-    AccessDefault, AppConfig, BackupSchedule, ClientIpConfig, Config, DetectorName, RemoteConfig,
-    RuleAction, RuleConfig, TlsConfig,
+    AccessDefault, AcmeChallenge, AdminConfig, AppConfig, BackupSchedule, ClientIpConfig, Config,
+    DetectorName, RemoteConfig, RuleAction, RuleConfig, TlsConfig, VpnConfig, is_internal,
 };
 use crate::custom::CustomRule;
 use crate::standard::{ClusterConfig, ClusterRole};
@@ -311,6 +311,9 @@ fn general(config: &Config, problems: &mut Vec<String>) {
             admin.listen
         ));
     }
+    if let Some(vpn) = &admin.vpn {
+        self::vpn(vpn, admin, problems);
+    }
     if let Some(remote) = remote {
         if remote.names.is_empty() {
             problems.push(
@@ -336,6 +339,7 @@ fn general(config: &Config, problems: &mut Vec<String>) {
         }
     }
     config.integrations().problems(problems);
+    config.dns.problems(problems);
     config.advisor.problems(problems);
     if let Some(acme) = &config.acme {
         if !acme.accept_terms {
@@ -348,6 +352,31 @@ fn general(config: &Config, problems: &mut Vec<String>) {
         if !acme.directory.starts_with("https://") {
             problems.push("acme.directory must start with https://".into());
         }
+        if acme.challenge == AcmeChallenge::Dns && config.dns.providers.is_empty() {
+            problems.push("acme.challenge: dns needs a DNS provider, see dns.providers".into());
+        }
+    }
+}
+
+/// There is no TLS, so passwords must never cross the internet.
+fn vpn(vpn: &VpnConfig, admin: &AdminConfig, problems: &mut Vec<String>) {
+    if vpn.address.is_unspecified() || !is_internal(&vpn.address.into()) {
+        problems.push(format!(
+            "admin.vpn.address {} must be the private address of this server in the VPN, because \
+             the panel has no TLS there. For a public address, use admin.remote",
+            vpn.address
+        ));
+    }
+    if vpn.address == admin.listen.ip() {
+        problems.push("admin.vpn.address must differ from admin.listen".into());
+    }
+    if vpn.allow.is_empty() {
+        problems.push("admin.vpn.allow is empty, add the devices or the network of the VPN".into());
+    }
+    for network in vpn.allow.iter().filter(|network| !is_internal(network)) {
+        problems.push(format!(
+            "admin.vpn.allow: {network} is not a private network, and the panel has no TLS there"
+        ));
     }
 }
 
@@ -380,10 +409,10 @@ fn remote_acme(remote: &RemoteConfig, config: &Config, problems: &mut Vec<String
     if config.acme.is_none() {
         problems.push("admin.remote.acme needs an acme section".into());
     }
-    if config.proxy.listen.is_empty() {
+    if !config.proves_with_http() && !config.proves_with_dns() {
         problems.push(
             "admin.remote.acme needs proxy.listen, because the issuer checks the domain over \
-             HTTP on port 80"
+             HTTP on port 80, or a DNS provider"
                 .into(),
         );
     }
@@ -414,7 +443,11 @@ fn application(app: &AppConfig, config: &Config, problems: &mut Vec<String>) {
     if app.domains.is_empty() {
         problems.push("domains is empty".into());
     }
-    for domain in app.domains.iter().filter(|domain| !is_domain(domain)) {
+    let valid = |domain: &&String| match domain.strip_prefix("*.") {
+        Some(parent) => is_domain(parent) && parent.contains('.'),
+        None => is_domain(domain),
+    };
+    for domain in app.domains.iter().filter(|domain| !valid(domain)) {
         problems.push(format!(
             "domain \"{domain}\" is not valid, write it without a port"
         ));
@@ -472,7 +505,7 @@ fn application(app: &AppConfig, config: &Config, problems: &mut Vec<String>) {
     protection(app, config, problems);
     problems.extend(app.block_page.problems());
     if let Some(tls) = &app.tls {
-        certificate(tls, config, problems);
+        certificate(tls, &app.domains, config, problems);
     }
 }
 
@@ -491,18 +524,23 @@ fn client_ip(sources: &ClientIpConfig, place: &str, problems: &mut Vec<String>) 
     }
 }
 
-fn certificate(tls: &TlsConfig, config: &Config, problems: &mut Vec<String>) {
+fn certificate(tls: &TlsConfig, domains: &[String], config: &Config, problems: &mut Vec<String>) {
     match (&tls.certificate, &tls.key, tls.acme) {
         (Some(_), Some(_), false) => {}
         (None, None, true) => {
             if config.acme.is_none() {
                 problems.push("tls.acme needs an acme section".into());
             }
-            if config.proxy.listen.is_empty() {
+            if !config.proves_with_http() && !config.proves_with_dns() {
                 problems.push(
                     "tls.acme needs proxy.listen, because the issuer checks the domain over \
-                     HTTP on port 80"
+                     HTTP on port 80, or a DNS provider"
                         .into(),
+                );
+            }
+            if domains.iter().any(|name| name.contains('*')) && !config.proves_with_dns() {
+                problems.push(
+                    "tls.acme for a domain with * needs a DNS provider, see dns.providers".into(),
                 );
             }
         }

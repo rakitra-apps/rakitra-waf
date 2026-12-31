@@ -74,6 +74,10 @@ Permission: `config:read`. The answer is `null` when the panel is closed for oth
 | `days_left` | number | Days until the certificate ends. |
 | `fingerprint` | text | SHA-256 of the certificate. |
 | `error` | text | What is wrong with the certificate, when something is. |
+| `certificate`, `key` | text | Paths of the files on the server, when they are in the configuration. |
+| `acme_error` | text | Why the last attempt with Let's Encrypt failed. |
+| `acme_retry` | number | When it is tried again, in milliseconds since 1970. |
+| `level` | text | `safe` when only private networks may connect, `warning` for chosen public addresses, `danger` for everyone. |
 
 ## Open or close the panel for other computers
 
@@ -99,12 +103,42 @@ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/jso
 | `allow` | list | Who may connect. Everyone when it is empty. |
 | `trusted_proxies` | list | Addresses of the CDN or proxy in front. When it is absent, they stay as they are. |
 | `client_ip_header` | text | Header with the address of the visitor. When it is absent, it stays as it is. |
-| `acme` | true or false | Get a certificate from Let's Encrypt. |
+| `source` | text | Where the certificate comes from: `keep` (as it is now), `acme` (Let's Encrypt), `upload`, `files` or `own` (made by the server). |
+| `upload` | object | `certificate` and `key` as PEM text, for the source `upload`. |
+| `certificate`, `key` | text | Paths on the server, for the source `files`. |
+| `acme` | true or false | Get a certificate from Let's Encrypt. Only counts without `source`. |
 | `consent` | object | `email` and `accept_terms`. Needed once per server for `acme`. |
 | `dry_run` | true or false | Only show what would change. |
 | `accept_loosening` | true or false | Accept that more people can try to sign in. |
 
 The answer is a [plan](configuration.md), like for every change of the configuration.
+
+## See or change the panel in the VPN
+
+The panel over HTTP, only at the address of the server in a VPN. Works at once. See [Panel only in the VPN](../installation/private-or-public.md#panel-only-in-the-vpn).
+
+```
+GET /api/v1/remote-access/vpn
+POST /api/v1/remote-access/vpn
+```
+
+Permission: `config:read` to see it, `config:write` to change it.
+
+```sh
+curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"enabled": true, "address": "10.8.0.1", "allow": ["10.8.0.2"], "dry_run": true}' \
+  "$WAF/api/v1/remote-access/vpn"
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `enabled` | true or false | `false` closes it. Required. |
+| `address` | text | Address of the server in the VPN. |
+| `allow` | list | Devices or networks of the VPN that may connect. At least one. |
+| `dry_run` | true or false | Only show what would change. |
+| `accept_loosening` | true or false | Accept that more people can try to sign in. |
+
+The answer to a change is a [plan](configuration.md). `GET` answers with `open`, which is `null` when it is closed and otherwise has `address`, `url`, `allow` and `error`, and with `interfaces`: the private addresses of the server, each with `name`, `address`, `network` and `outgoing`. An address that is `outgoing` leads to the internet, and is refused.
 
 ## Run the security check
 
@@ -210,4 +244,4 @@ Errors: `401` without a valid token or session, `403` without the permission.
 
 ---
 
-Previous: [API: configuration](configuration.md) · Next: [Development](../development/README.md)
+Previous: [API: configuration](configuration.md) · Next: [API: DNS](dns.md)

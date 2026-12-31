@@ -102,7 +102,7 @@ The `update` commands do not work in a container, because its file system is rea
 
 ## Update
 
-Read [Before an update](upgrade-and-uninstall.md#before-an-update) first. If `compose.yaml` names a version, change it to the new one, such as `rakitra-waf:1.2.1`. Then:
+Read [Before an update](upgrade-and-uninstall.md#before-an-update) first. If `compose.yaml` names a version, change it to the new one, such as `rakitra-waf:1.3.0`. Then:
 
 ```sh
 docker compose pull

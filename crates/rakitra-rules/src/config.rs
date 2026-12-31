@@ -20,6 +20,7 @@ use crate::bot::{
 };
 use crate::custom::{ConditionConfig, parse_network};
 use crate::day::Day;
+use crate::dns::DnsConfig;
 use crate::integrations::{Integrations, MetricsConfig, NotificationsConfig, SyslogConfig};
 use crate::standard::{
     ClusterConfig, ClusterRole, EbpfConfig, KubernetesConfig, PluginConfig, SharedConfig,
@@ -40,6 +41,8 @@ pub struct Config {
     pub acme: Option<AcmeConfig>,
     #[serde(default)]
     pub geoip: GeoIpConfig,
+    #[serde(default)]
+    pub dns: DnsConfig,
     /// Absent when nobody collects them.
     pub metrics: Option<MetricsConfig>,
     #[serde(default)]
@@ -185,6 +188,44 @@ pub struct AdminConfig {
     pub listen: SocketAddr,
     /// Access from other computers. Closed when it is absent (SC-03).
     pub remote: Option<RemoteConfig>,
+    /// The web panel without TLS, inside of a VPN. Closed when it is absent.
+    pub vpn: Option<VpnConfig>,
+}
+
+/// The VPN already encrypts, so the panel does without a certificate there. It listens on this one
+/// address, at the port of `admin.listen`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VpnConfig {
+    /// Address of this server inside of the VPN.
+    pub address: IpAddr,
+    /// Who may connect. Never empty.
+    pub allow: Vec<IpNet>,
+}
+
+impl VpnConfig {
+    /// Whether an address may connect.
+    pub fn admits(&self, ip: IpAddr) -> bool {
+        self.allow.iter().any(|network| network.contains(&ip))
+    }
+}
+
+/// Whether nobody on the internet can have an address of this network: private ones, those that
+/// Tailscale and providers use inside, unique local ones, and loopback.
+pub fn is_internal(network: &IpNet) -> bool {
+    const INTERNAL: [&str; 7] = [
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "100.64.0.0/10",
+        "127.0.0.0/8",
+        "fc00::/7",
+        "::1/128",
+    ];
+    let mut known = INTERNAL
+        .iter()
+        .filter_map(|text| text.parse::<IpNet>().ok());
+    known.any(|known| known.contains(network))
 }
 
 /// Always with TLS.
@@ -232,6 +273,7 @@ impl Default for AdminConfig {
             web_ui: true,
             listen: SocketAddr::from(([127, 0, 0, 1], 9180)),
             remote: None,
+            vpn: None,
         }
     }
 }
@@ -321,6 +363,50 @@ pub struct AcmeConfig {
     pub ca: Option<PathBuf>,
     #[serde(default = "default_acme_storage")]
     pub storage: PathBuf,
+    /// How to prove that a domain is ours.
+    #[serde(default, skip_serializing_if = "AcmeChallenge::is_auto")]
+    pub challenge: AcmeChallenge,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AcmeChallenge {
+    /// With DNS records when a DNS provider has all domains of a certificate, or else over HTTP.
+    #[default]
+    Auto,
+    Http,
+    Dns,
+}
+
+impl Config {
+    /// Whether certificates can be requested with DNS records.
+    pub fn proves_with_dns(&self) -> bool {
+        let challenge = self.acme.as_ref().map(|acme| acme.challenge);
+        challenge.unwrap_or_default() != AcmeChallenge::Http && !self.dns.providers.is_empty()
+    }
+
+    /// Whether they can be requested over HTTP.
+    pub fn proves_with_http(&self) -> bool {
+        let challenge = self.acme.as_ref().map(|acme| acme.challenge);
+        challenge.unwrap_or_default() != AcmeChallenge::Dns && !self.proxy.listen.is_empty()
+    }
+}
+
+impl AppConfig {
+    /// A host name that belongs to this application, for requests to it.
+    pub fn host(&self) -> Option<String> {
+        let plain = self.domains.iter().find(|name| !name.contains('*'));
+        plain.cloned().or_else(|| {
+            let any = self.domains.first();
+            any.map(|name| name.replacen('*', "www", 1))
+        })
+    }
+}
+
+impl AcmeChallenge {
+    fn is_auto(&self) -> bool {
+        *self == Self::Auto
+    }
 }
 
 impl Default for AcmeConfig {
@@ -331,6 +417,7 @@ impl Default for AcmeConfig {
             directory: default_directory(),
             ca: None,
             storage: default_acme_storage(),
+            challenge: AcmeChallenge::Auto,
         }
     }
 }

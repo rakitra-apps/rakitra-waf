@@ -789,6 +789,31 @@ evidence = [
   ".github/workflows/ci.yml#cargo test -p rakitra-ebpf",
 ]
 
+
+[items.OP-24]
+title = "DNS records at eleven providers: manage all records, make those of new applications, and certificates through DNS"
+milestone = "M8"
+status = "done"
+evidence = [
+  "tests/integration/dns.rs#records_are_managed",
+  "tests/integration/dns.rs#a_provider_is_connected",
+  "tests/integration/providers.rs#every_provider_keeps_the_same_records",
+  "tests/integration/providers.rs#every_provider_leads_domains_here",
+  "tests/integration/providers.rs#every_provider_is_connected_with_its_own_credentials",
+  "tests/integration/dns.rs#domains_are_led_here",
+  "tests/integration/dns.rs#applications_bring_and_take_their_records",
+  "tests/integration/acme.rs#proves_domains_with_dns",
+  "tests/integration/acme.rs#leaves_no_proof_after_a_failure",
+  "web/tests/dns.test.ts#a record is only removed after its warnings were accepted",
+  "web/tests/dns.test.ts#every provider asks for its own credentials",
+]
+
+[items.OP-25]
+title = "The panel over HTTP inside of a VPN, never at a public address"
+milestone = "M8"
+status = "done"
+evidence = ["tests/integration/remote.rs#the_panel_opens_in_a_vpn_without_a_certificate", "web/tests/dns.test.ts#the panel is opened in the VPN for some devices"]
+
 [items.SC-01]
 title = "No default password"
 milestone = "M4"

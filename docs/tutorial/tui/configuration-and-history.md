@@ -2,7 +2,7 @@
 
 [Rakitra WAF documentation](../../README.md) › [Tutorials](../README.md) › [TUI tutorial](README.md)
 
-All settings of this server are in one file. Every change, also one made in the panel or by hand, becomes a new version. You can always go back. Press `6`, then Tab five times. The same topic for the [CLI](../cli/configuration-and-history.md) and the [web panel](../web/configuration-and-history.md).
+All settings of this server are in one file. Every change, also one made in the panel or by hand, becomes a new version. You can always go back. Press `7`, then Tab five times. The same topic for the [CLI](../cli/configuration-and-history.md) and the [web panel](../web/configuration-and-history.md).
 
 ```text
 ─ Settings ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -73,7 +73,7 @@ Below the changes are the exceptions that were active at that time.
 
 After a change of this morning, customers cannot pay.
 
-1. Press `6`, then Tab five times. Find the version of this morning and press Enter to check that it is the right one.
+1. Press `7`, then Tab five times. Find the version of this morning and press Enter to check that it is the right one.
 2. Press Esc. Select the version before it, which still worked.
 3. Press `b`. Read what changes. If this weakens protection, type the word that the window asks for.
 4. Press Enter. The old settings work right away, as a new version at the top of the list.

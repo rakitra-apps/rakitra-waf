@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds the offline package from the static program. Called by deploy/docker/Dockerfile.
-#   sh deploy/package/tarball.sh <output folder> <web panel SBOM>
+#   sh deploy/package/tarball.sh <output folder> <SBOM of the program> <SBOM of the web panel>
 set -eu
 
 out=$1
@@ -19,9 +19,8 @@ cp deploy/package/postinst deploy/package/prerm deploy/package/postrm "$dir/"
 cp examples/rakitra-waf.yaml "$dir/example.yaml"
 
 # Component list (CycloneDX SBOM): the program, then the web panel built into it.
-cargo cyclonedx --format json --manifest-path crates/rakitra-waf/Cargo.toml
-cp crates/rakitra-waf/rakitra-waf.cdx.json "$out/$name.cdx.json"
-cp "$2" "$out/$name.web.cdx.json"
+cp "$2" "$out/$name.cdx.json"
+cp "$3" "$out/$name.web.cdx.json"
 cp "$out/$name.cdx.json" "$out/$name.web.cdx.json" "$dir/"
 
 tar -C /tmp -czf "$out/$name.tar.gz" "$name"

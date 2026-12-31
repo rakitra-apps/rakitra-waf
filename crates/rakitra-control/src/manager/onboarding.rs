@@ -43,7 +43,8 @@ impl Manager {
             profiles: profiles.into(),
             technologies: technologies.collect(),
             // An address that was added since the start is not in use yet.
-            http: !now.proxy.listen.is_empty() && !started.listen.is_empty(),
+            http: !now.proxy.listen.is_empty() && !started.listen.is_empty()
+                || active.config.proves_with_dns(),
             https: !now.proxy.listen_tls.is_empty() && !started.listen_tls.is_empty(),
             acme: now.acme.is_some(),
         }
@@ -157,7 +158,7 @@ impl Manager {
                 attack: missing,
             });
         };
-        let domain = app.domains.first().map_or("", |domain| domain);
+        let domain = &app.host().unwrap_or_default();
         let refusal = app.block_page.status;
         let visited = self.visit(name, domain, listener, tls, "/", refusal).await;
         let target = format!("{marker}?{ATTACK}");

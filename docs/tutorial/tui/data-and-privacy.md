@@ -2,7 +2,7 @@
 
 [Rakitra WAF documentation](../../README.md) › [Tutorials](../README.md) › [TUI tutorial](README.md)
 
-What this server remembers about visitors, how long, and what it hides. Press `6`, then Tab four times. The same topic for the [CLI](../cli/data-and-privacy.md) and the [web panel](../web/data-and-privacy.md).
+What this server remembers about visitors, how long, and what it hides. Press `7`, then Tab four times. The same topic for the [CLI](../cli/data-and-privacy.md) and the [web panel](../web/data-and-privacy.md).
 
 ```text
 ─ Settings ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -73,4 +73,4 @@ New names count from now on. What was stored before stays as it is until it is d
 
 ---
 
-Previous: [Notifications, metrics, and syslog in the TUI](notifications-metrics-and-syslog.md) · Next: [Backup and restore in the TUI](backup-and-restore.md)
+Previous: [DNS in the TUI](dns.md) · Next: [Backup and restore in the TUI](backup-and-restore.md)

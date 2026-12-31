@@ -7,7 +7,7 @@ use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 use rakitra_client::CertificateUpload;
-use rakitra_proxy::check_certificate;
+use rakitra_proxy::{Trust, check_certificate, trust};
 use rakitra_rules::{AppConfig, TlsConfig};
 
 use super::{Manager, Outcome, Refusal};
@@ -15,8 +15,8 @@ use super::{Manager, Outcome, Refusal};
 /// An uploaded certificate that was checked. Nothing is written until [`Self::save`].
 pub(super) struct Checked<'a> {
     upload: &'a CertificateUpload,
-    certificate: PathBuf,
-    key: PathBuf,
+    pub certificate: PathBuf,
+    pub key: PathBuf,
     pub warnings: Vec<String>,
 }
 
@@ -36,8 +36,23 @@ impl Manager {
         app: &mut AppConfig,
         upload: &'a CertificateUpload,
     ) -> Outcome<Checked<'a>> {
+        let checked = self.check_upload(&app.name, &app.domains, upload)?;
+        let tls = app.tls.get_or_insert_with(TlsConfig::default);
+        tls.acme = false;
+        tls.certificate = Some(checked.certificate.clone());
+        tls.key = Some(checked.key.clone());
+        Ok(checked)
+    }
+
+    /// `name` is only for the names of the files.
+    pub(super) fn check_upload<'a>(
+        &self,
+        name: &str,
+        domains: &[String],
+        upload: &'a CertificateUpload,
+    ) -> Outcome<Checked<'a>> {
         let (chain, key) = (upload.certificate.as_bytes(), upload.key.as_bytes());
-        let info = check_certificate(chain, key, &app.domains)
+        let info = check_certificate(chain, key, domains)
             .map_err(|error| Refusal::Invalid(format!("certificate: {error}")))?;
         if info.days_left < 0 {
             return Err(Refusal::Invalid("the certificate has expired".into()));
@@ -55,14 +70,11 @@ impl Manager {
                 info.uncovered.join(", ")
             ));
         }
+        warnings.extend(distrust(chain));
         let folder = self.data_folder("tls")?;
         let part: String = info.fingerprint.chars().take(12).collect();
-        let place = |end| folder.join(format!("{}-{part}.{end}", app.name));
+        let place = |end| folder.join(format!("{name}-{part}.{end}"));
         let (certificate, key) = (place("pem"), place("key"));
-        let tls = app.tls.get_or_insert_with(TlsConfig::default);
-        tls.acme = false;
-        tls.certificate = Some(certificate.clone());
-        tls.key = Some(key.clone());
         Ok(Checked {
             upload,
             certificate,
@@ -70,6 +82,21 @@ impl Manager {
             warnings,
         })
     }
+}
+
+/// What to know about a certificate that browsers may not accept.
+pub(super) fn distrust(chain: &[u8]) -> Option<String> {
+    let text = match trust(chain)? {
+        Trust::Known => return None,
+        Trust::Cloudflare => {
+            "this certificate only works behind the proxy of Cloudflare. Browsers that connect \
+             directly, for example through a VPN, will warn"
+        }
+        Trust::Unknown => {
+            "this server does not know the authority of the certificate, so browsers may warn"
+        }
+    };
+    Some(text.into())
 }
 
 /// Files that were written for a change. They are removed again unless it succeeds.

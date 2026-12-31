@@ -15,7 +15,7 @@ use pingora::services::background::BackgroundService;
 use rakitra_client::{App, Certificate, Upstream};
 use rakitra_control::{Api, DataPlane, Manager, Recorder, Store};
 use rakitra_engine::Mode;
-use rakitra_proxy::{AppStatus, Gateway, GeoDatabase, Locked, Origin};
+use rakitra_proxy::{AppStatus, Gateway, GeoDatabase, IssueProblem, Locked, Origin};
 use rakitra_rules::{Additions, ClusterRole, Config, Snapshot};
 
 use crate::logging;
@@ -88,6 +88,7 @@ pub fn run(path: &Path) -> Result<()> {
         },
     );
     server.bootstrap();
+    let mut proxy = None;
     let plane: Arc<dyn DataPlane> = if controller {
         Arc::new(Headless(Mutex::new(describe_snapshot(&snapshot))))
     } else {
@@ -97,6 +98,7 @@ pub fn run(path: &Path) -> Result<()> {
         }
         rakitra_proxy::add_to_server(&mut server, gateway.clone(), &config.proxy)
             .map_err(|error| anyhow!("proxy: {error}"))?;
+        proxy = Some(gateway.clone());
         Arc::new(Proxy(gateway))
     };
     tracing::info!(version = VERSION, listen = ?config.proxy.listen,
@@ -104,6 +106,9 @@ pub fn run(path: &Path) -> Result<()> {
     let started_with = config.clone();
     let manager = Arc::new(Manager::new(path, yaml, config, plane, recorder));
     manager.started_with_revision(&revision);
+    if let Some(gateway) = proxy {
+        gateway.set_dns(manager.clone());
+    }
     let api = Api::new(VERSION, manager.clone());
     server.add_service(background_service(
         "control",
@@ -211,6 +216,10 @@ impl DataPlane for Proxy {
     fn set_panel_certificate(&self, chain: &[u8], key: &[u8]) -> Result<(), String> {
         self.0.set_panel_certificate(chain, key)
     }
+
+    fn panel_problem(&self) -> Option<IssueProblem> {
+        self.0.panel_problem()
+    }
 }
 
 /// Exceptions and access lists have to be known before the first request. The rules do not depend
@@ -310,6 +319,7 @@ impl BackgroundService for Control {
                     tracing::error!(error, "remote access unavailable");
                 }
             },
+            rakitra_control::serve_vpn(&self.api, shutdown.clone()),
             async {
                 let served =
                     rakitra_control::serve_shared(&self.config, &self.api, shutdown.clone()).await;

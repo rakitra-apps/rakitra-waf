@@ -5,7 +5,7 @@ use std::path::Path;
 use std::pin::Pin;
 use std::time::Duration;
 
-use axum::http::{Request, StatusCode, Uri, header};
+use axum::http::{HeaderMap, Method, Request, StatusCode, Uri, header};
 use http_body_util::{BodyExt, Full, Limited};
 use hyper::body::Bytes;
 use hyper_util::rt::TokioIo;
@@ -147,7 +147,8 @@ pub(crate) async fn post(url: &str, body: Vec<u8>) -> Result<(StatusCode, Bytes)
 pub(crate) struct Call<'a> {
     pub url: &'a str,
     pub headers: &'a [(&'a str, String)],
-    /// Sent with POST. GET without it.
+    /// POST with a body and GET without one, when it is absent.
+    pub method: Option<Method>,
     pub body: Option<Vec<u8>>,
     /// Replaces the authorities that the system trusts.
     pub ca: Option<&'a Path>,
@@ -158,6 +159,12 @@ pub(crate) struct Call<'a> {
 /// Returns the status and the body. Redirects are not followed, and errors never contain the
 /// address.
 pub(crate) async fn call(call: Call<'_>) -> Result<(StatusCode, Vec<u8>), String> {
+    let (status, _, body) = exchange(call).await?;
+    Ok((status, body))
+}
+
+/// Like [`call`], with the headers of the answer.
+pub(crate) async fn exchange(call: Call<'_>) -> Result<(StatusCode, HeaderMap, Vec<u8>), String> {
     let (uri, tls, host, port) = parts(call.url).ok_or("invalid address")?;
     let calling = async {
         let stream = connect(&host, port, tls, call.ca).await?;
@@ -168,14 +175,19 @@ pub(crate) async fn call(call: Call<'_>) -> Result<(StatusCode, Vec<u8>), String
         let authority = uri.authority().map_or("", |authority| authority.as_str());
         let path = uri.path_and_query().map_or("/", |path| path.as_str());
         let typed = call.headers.iter().any(|(name, _)| *name == "content-type");
-        let mut request = match call.body {
-            Some(_) if typed => Request::post(path),
-            Some(_) => Request::post(path).header(header::CONTENT_TYPE, "application/json"),
-            None => Request::get(path),
+        let usual = match call.body {
+            Some(_) => Method::POST,
+            None => Method::GET,
+        };
+        let mut request = Request::builder()
+            .method(call.method.unwrap_or(usual))
+            .uri(path)
+            .header(header::HOST, authority)
+            .header(header::USER_AGENT, "rakitra-waf")
+            .header(header::CONNECTION, "close");
+        if call.body.is_some() && !typed {
+            request = request.header(header::CONTENT_TYPE, "application/json");
         }
-        .header(header::HOST, authority)
-        .header(header::USER_AGENT, "rakitra-waf")
-        .header(header::CONNECTION, "close");
         for (name, value) in call.headers {
             request = request.header(*name, value);
         }
@@ -185,11 +197,12 @@ pub(crate) async fn call(call: Call<'_>) -> Result<(StatusCode, Vec<u8>), String
         let answering = async {
             let response = sender.send_request(request).await.map_err(failed)?;
             let status = response.status();
+            let headers = response.headers().clone();
             let body = Limited::new(response.into_body(), call.limit)
                 .collect()
                 .await;
             let body = body.map_err(|error| format!("cannot read the answer: {error}"))?;
-            Ok((status, body.to_bytes().into()))
+            Ok((status, headers, body.to_bytes().into()))
         };
         let mut answering = std::pin::pin!(answering);
         tokio::select! {

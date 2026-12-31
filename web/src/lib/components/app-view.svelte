@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import Flag from '@lucide/svelte/icons/flag';
@@ -18,6 +19,7 @@
   import AppCheck from '$lib/components/app-check.svelte';
   import AppDetection from '$lib/components/app-detection.svelte';
   import AppMode from '$lib/components/app-mode.svelte';
+  import DnsDialog from '$lib/components/dns-dialog.svelte';
   import AppNew from '$lib/components/app-new.svelte';
   import AppProxy from '$lib/components/app-proxy.svelte';
   import AppTls from '$lib/components/app-tls.svelte';
@@ -25,11 +27,13 @@
   import Badge from '$lib/components/ui/badge.svelte';
   import Button from '$lib/components/ui/button.svelte';
   import Card from '$lib/components/ui/card.svelte';
+  import Check from '$lib/components/ui/check.svelte';
   import Confirm from '$lib/components/ui/confirm.svelte';
   import Field from '$lib/components/ui/field.svelte';
   import Load from '$lib/components/ui/load.svelte';
   import Notice from '$lib/components/ui/notice.svelte';
   import Section from '$lib/components/ui/section.svelte';
+  import { DnsLinker, madeFor, trust } from '$lib/dns-link.svelte';
   import { formatNumber, formatTime } from '$lib/format';
   import { Resource } from '$lib/resource.svelte';
   import { router } from '$lib/router.svelte';
@@ -67,6 +71,20 @@
   let done = $state('');
   let copying = $state(false);
   let removing = $state(false);
+  /** Domains that came, and records of those that went. */
+  let dns = $state.raw<{ domains: string[]; known?: DnsLinker; old?: Schemas['DnsPlan'] }>();
+  /** Where domains lead that were added and are not saved yet. */
+  let linker = $state.raw(new DnsLinker());
+  const added = $derived(
+    (draft?.domains ?? []).filter((one) => !detail?.settings.domains?.includes(one)).join(' '),
+  );
+  $effect(() => {
+    const list = added ? added.split(' ') : [];
+    untrack(() => void linker.check(list));
+  });
+  /** Records that were made for this application. */
+  let made = $state.raw<Schemas['DnsPlan']>();
+  let forget = $state(true);
   const changed = $derived(
     draft !== undefined &&
       (extras.logo !== null ||
@@ -94,6 +112,7 @@
 
   const send: Send = (step) => {
     const settings = $state.snapshot(draft) as Settings;
+    settings.client_ip = trust(settings.client_ip, linker.proxy);
     const more = { profile: null, ...$state.snapshot(extras) };
     const body = { settings, ...more, revision: detail?.revision ?? null, note, ...step };
     return ask(api.POST('/api/v1/apps/{name}', { params, body }));
@@ -131,14 +150,45 @@
 
   async function finish(text: string) {
     done = text;
+    const before = detail?.settings.domains ?? [];
+    // The choices for new domains. Loading the settings again starts with others.
+    const known = linker;
+    linker = new DnsLinker();
     // The key is not needed any longer, also when the settings cannot be loaded again.
     extras = noExtras();
     await Promise.all([apps.refresh(), readiness.refresh(), load()]);
+    const after = detail?.settings.domains ?? [];
+    const come = DnsLinker.possible() ? after.filter((one) => !before.includes(one)) : [];
+    const old = await madeFor(before.filter((one) => !after.includes(one)));
+    if (!known.links) {
+      // It was saved before the answer came.
+      if (come.length || old) dns = { domains: come, old };
+      return;
+    }
+    const makes = come.length > 0 && known.chosen.length > 0;
+    if (makes) void known.make();
+    if (makes || old) dns = { domains: come, known, old };
+  }
+
+  async function askRemoval() {
+    removing = true;
+    made = await madeFor(app?.domains ?? []);
   }
 
   async function remove() {
+    const domains = app?.domains ?? [];
     const body = { dry_run: false, accept_loosening: false };
     await ask(api.POST('/api/v1/apps/{name}/remove', { params, body }));
+    if (made && forget) {
+      try {
+        await ask(api.POST('/api/v1/dns/unlink', { body: { domains, dry_run: false } }));
+      } catch (problem) {
+        // The application is gone, so this page has nothing else to show.
+        removing = false;
+        error = t('The application is deleted, but its DNS records are still there: {reason}', { reason: message(problem) });
+        return;
+      }
+    }
     router.go('/apps');
   }
 </script>
@@ -182,8 +232,11 @@
   </div>
   {#if mayWrite && detail}
     <div class="flex gap-2">
+      {#if DnsLinker.possible()}
+        <Button variant="outline" onclick={() => (dns = { domains: app?.domains ?? [] })}>{t('DNS')}</Button>
+      {/if}
       <Button variant="outline" onclick={() => (copying = true)}>{t('Duplicate')}</Button>
-      <Button variant="outline" class="text-danger" onclick={() => (removing = true)}>{t('Delete')}</Button>
+      <Button variant="outline" class="text-danger" onclick={askRemoval}>{t('Delete')}</Button>
     </div>
   {/if}
 </div>
@@ -295,7 +348,7 @@
     <fieldset disabled={!mayWrite} class="min-w-0 space-y-4">
       {#key round}
         {#if tab === 'proxy'}
-          <AppProxy bind:settings={draft} {app} />
+          <AppProxy bind:settings={draft} {app} {linker} />
         {:else if tab === 'tls'}
           <AppTls bind:settings={draft} bind:extras {app} />
         {:else if tab === 'detection'}
@@ -353,6 +406,16 @@
     ondone={finish}
   />
 {/if}
+{#if dns}
+  <DnsDialog
+    app={name}
+    domains={dns.domains}
+    known={dns.known}
+    old={dns.old}
+    trusted={detail?.settings.client_ip?.trusted_proxies ?? []}
+    onclose={() => (dns = undefined)}
+  />
+{/if}
 {#if copying && detail}
   <AppNew base={detail.settings as Settings} onclose={() => (copying = false)} />
 {/if}
@@ -367,5 +430,12 @@
     <p>
       {t('Visitors to {value} are refused immediately. Rules that apply only to this application are deleted too. You can still restore everything from Settings, Configuration.', { value: app?.domains.join(', ') })}
     </p>
+    {#if made}
+      <Check
+        label={t('Also remove its DNS records')}
+        hint={t('Only those that Rakitra WAF made: {records}', { records: made.changes.map((one) => `${one.kind} ${one.name}`).join(', ') })}
+        bind:checked={forget}
+      />
+    {/if}
   </Confirm>
 {/if}

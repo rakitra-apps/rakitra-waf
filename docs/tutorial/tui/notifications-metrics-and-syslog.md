@@ -6,7 +6,7 @@ Get a message on your phone when something is wrong, let Prometheus read numbers
 
 ## Notifications
 
-Press `6`, then Tab twice.
+Press `7`, then Tab twice.
 
 ```text
 ─ Settings ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -192,4 +192,4 @@ If you make a token, it is shown once. The connection is not encrypted, so do no
 
 ---
 
-Previous: [Users, tokens, and audit in the TUI](users-tokens-and-audit.md) · Next: [Data and privacy in the TUI](data-and-privacy.md)
+Previous: [Users, tokens, and audit in the TUI](users-tokens-and-audit.md) · Next: [DNS in the TUI](dns.md)

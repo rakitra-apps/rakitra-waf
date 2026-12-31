@@ -44,10 +44,12 @@ jobs:
   build:
     needs: draft
     strategy:
-      # When one processor fails, only that one has to be built again ("Re-run failed jobs").
+      # When one of them fails, only that one has to be built again ("Re-run failed jobs").
       fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm]
+        # The program is built once for each C library, at the same time.
+        libc: [glibc, musl]
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -60,19 +62,25 @@ jobs:
         env:
           # Public key that checks updates. See docs/development/releasing.md.
           RELEASE_KEY: ${{ vars.RAKITRA_WAF_RELEASE_KEY }}
+          TARGETS: ${{ matrix.libc == 'glibc' && 'packages' || 'offline apk' }}
         run: |
           [ -n "$RELEASE_KEY" ] || { echo "::error::The RAKITRA_WAF_RELEASE_KEY variable is not set"; exit 1; }
-          for target in packages offline apk; do
+          for target in $TARGETS; do
             docker build -f deploy/docker/Dockerfile --target "$target" \
               --build-arg RAKITRA_WAF_RELEASE_KEY="$RELEASE_KEY" --output "dist/$target" .
           done
       - name: Upload to the draft
         env:
           GH_TOKEN: ${{ github.token }}
+          LIBC: ${{ matrix.libc }}
         run: |
-          gh release upload --clobber "$GITHUB_REF_NAME" dist/packages/*.deb dist/packages/*.rpm \
-            dist/offline/*.tar.gz dist/offline/*.json dist/apk/*.apk
+          case "$LIBC" in
+            glibc) set -- dist/packages/*.deb dist/packages/*.rpm ;;
+            musl) set -- dist/offline/*.tar.gz dist/offline/*.json dist/apk/*.apk ;;
+          esac
+          gh release upload --clobber "$GITHUB_REF_NAME" "$@"
       - name: Push the image of this processor
+        if: matrix.libc == 'musl'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_KEY: ${{ vars.RAKITRA_WAF_RELEASE_KEY }}

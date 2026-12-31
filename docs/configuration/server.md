@@ -37,9 +37,28 @@ admin:
 | `socket` | `/run/rakitra-waf/admin.sock` | File that the CLI and TUI connect to on this server |
 | `web_ui` | `true` | `false` turns the web panel off |
 | `listen` | `127.0.0.1:9180` | Address of the web panel. Only addresses of the server itself are allowed |
-| `remote` | absent | Access from other computers, see below |
+| `remote` | absent | Access from other computers, see [Remote access](#remote-access) |
+| `vpn` | absent | The panel without HTTPS inside of a VPN, see [In a VPN](#in-a-vpn) |
 
-A change here needs a restart, except for `remote` at the address of the proxy.
+A change here needs a restart, except for `vpn`, and for `remote` at the address of the proxy.
+
+### In a VPN
+
+Opens the web panel by IP, at the port of `listen`, for example `http://10.8.0.1:9180`. The VPN encrypts the connection, so it needs no domain and no certificate.
+
+```yaml
+admin:
+  vpn:
+    address: 10.8.0.1
+    allow: [10.8.0.2/32, 10.8.0.3/32]
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `vpn.address` | required | Address of this server in the VPN. Rakitra WAF listens on this one address only. Public addresses and `0.0.0.0` are refused |
+| `vpn.allow` | required | Devices or networks of the VPN that may connect. Public networks are refused. Others get no answer |
+
+While the VPN is off, the address is missing. Rakitra WAF then runs as usual, and tries again every few seconds. [`panel vpn open`](../tutorial/cli/getting-started.md#panel-vpn-open) writes this section for you. The CLI and TUI on other computers still need HTTPS.
 
 ### Remote access
 
@@ -134,9 +153,33 @@ acme:
 | `email` | absent | The issuer can write to it about problems |
 | `directory` | Let's Encrypt | Address of the issuer. For tests, use `https://acme-staging-v02.api.letsencrypt.org/directory`, whose certificates browsers do not trust |
 | `ca` | absent | PEM file with the root certificate of a private issuer |
+| `challenge` | `auto` | How the issuer checks the domain. `http`: over port 80. `dns`: with a record at your [DNS provider](#dns). `auto`: with DNS when a connected provider has all domains of the certificate, otherwise over port 80 |
 | `storage` | `/var/lib/rakitra-waf/acme` | Folder for the account and certificates |
 
-The issuer checks the domain over port 80, so port 80 must be open to the internet, or to your [CDN](../installation/cdn.md#certificates). Certificates are renewed when less than a third of their time is left. After a failure, it tries again after 5 minutes, then less often.
+Over HTTP, port 80 must be open to the internet, or to your [CDN](../installation/cdn.md#certificates). With DNS, the server does not have to be reachable, so it also works for names that only lead into a VPN, and only this way gives certificates for `*.example.com`. The record `_acme-challenge` is removed again afterwards. Certificates are renewed when less than a third of their time is left. After a failure, it tries again after 5 minutes, then less often.
+
+## dns
+
+Lets Rakitra WAF manage records at a DNS provider. The [web panel](../tutorial/web/dns.md) or [`dns provider set`](../tutorial/cli/dns.md#dns-provider) write this section for you.
+
+```yaml
+dns:
+  addresses: [203.0.113.7]
+  providers:
+    - name: cloudflare
+      kind: cloudflare
+      token_file: /etc/rakitra-waf/secrets/cloudflare
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `addresses` | `[]` | Public addresses of this server, IPv4 and IPv6. New records lead there. Private addresses are refused |
+| `providers[].name` | required | A name of your choice |
+| `providers[].kind` | required | `alibaba`, `azure`, `cloudflare`, `digitalocean`, `hetzner`, `infomaniak`, `ovhcloud`, `porkbun`, `route53`, `spaceship`, or `tencent` |
+| `providers[].token_file` | required | File with the credentials. When the provider needs only a token, just the token. Otherwise a JSON object, for example `{"access_key_id": "…", "secret_access_key": "…"}`. `rakitra-waf dns provider kinds` lists the names, and [here is what they have to allow](../tutorial/web/dns.md#connect-a-provider) |
+| `providers[].api` | the one of the provider | Only for a proxy of your own in front of the API |
+
+In a [cluster](cluster.md), the credentials stay on the controller. Copy the file to a node when that node should get certificates through DNS. Without it, the node uses HTTP.
 
 ## geoip
 

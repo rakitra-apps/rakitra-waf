@@ -16,7 +16,8 @@ use openssl::ssl::{SslConnector, SslMethod, SslVerifyMode};
 use openssl::x509::X509;
 
 use crate::certificates::Authority;
-use crate::harness::{Waf, connect, eventually, exchange, free_addresses};
+use crate::dns::Cloudflare;
+use crate::harness::{Setup, Waf, connect, eventually, exchange, free_addresses};
 
 struct Process(Child);
 
@@ -44,74 +45,81 @@ fn certificate_at(address: SocketAddr, name: &str) -> Option<X509> {
     stream.ssl().peer_certificate()
 }
 
+/// Addresses of the test server and of its DNS server.
+struct Pebble {
+    directory: SocketAddr,
+    dns: SocketAddr,
+    /// Where the DNS server is told about records.
+    records: SocketAddr,
+}
+
+impl Pebble {
+    fn new() -> Self {
+        let [directory, dns, records] = free_addresses();
+        Self {
+            directory,
+            dns,
+            records,
+        }
+    }
+
+    /// Starts both, and returns the authority to trust.
+    fn run(&self, setup: &Setup, processes: &mut Vec<Process>) -> PathBuf {
+        let tools = PathBuf::from(std::env::var_os("RAKITRA_WAF_TEST_PEBBLE").unwrap());
+        let [management] = free_addresses();
+        let authority = Authority::new();
+        let ca = authority.write(&setup.directory);
+        let (certificate, key) = authority.issue(&setup.directory, "pebble", &["localhost"]);
+        let config = serde_json::json!({ "pebble": {
+            "listenAddress": self.directory.to_string(),
+            "managementListenAddress": management.to_string(),
+            "certificate": certificate,
+            "privateKey": key,
+            "httpPort": setup.proxy.port(),
+            "tlsPort": 1,
+            "profiles": { "default": { "description": "", "validityPeriod": 7_776_000 } },
+        }});
+        let path = setup.directory.join("pebble.json");
+        std::fs::write(&path, config.to_string()).unwrap();
+        let dns = self.dns.to_string();
+        let mut dns_server = Command::new(tools.join("pebble-challtestsrv"));
+        dns_server.args(["-defaultIPv4", "127.0.0.1", "-defaultIPv6", ""]);
+        for unused in ["-http01", "-https01", "-tlsalpn01", "-doh"] {
+            dns_server.args([unused, ""]);
+        }
+        dns_server.args(["-management", &self.records.to_string()]);
+        dns_server.args(["-dnsserver", &dns]);
+        let mut pebble = Command::new(tools.join("pebble"));
+        pebble.arg("-config").arg(&path).args(["-dnsserver", &dns]);
+        pebble.env("PEBBLE_VA_NOSLEEP", "1");
+        for command in [&mut dns_server, &mut pebble] {
+            let child = command.stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+            processes.push(Process(child.unwrap()));
+        }
+        let open = |address| std::net::TcpStream::connect(address).is_ok();
+        assert!(eventually(|| open(self.directory) && open(self.records)));
+        ca
+    }
+}
+
 #[test]
 #[ignore = "needs Pebble, see the top of this file"]
 fn obtains_and_keeps_a_certificate() {
-    let tools = PathBuf::from(std::env::var_os("RAKITRA_WAF_TEST_PEBBLE").unwrap());
-    let [directory, management, dns, panel] = free_addresses();
+    let pebble = Pebble::new();
     let mut processes = Vec::new();
+    let [panel] = free_addresses();
     let remote = format!(", remote: {{listen: '{panel}', names: [waf.test], acme: true}}");
     let waf = Waf::launch_with(
         |_| remote,
         |setup| {
-            let authority = Authority::new();
-            let ca = authority.write(&setup.directory);
-            let (certificate, key) = authority.issue(&setup.directory, "pebble", &["localhost"]);
-            let config = serde_json::json!({ "pebble": {
-                "listenAddress": directory.to_string(),
-                "managementListenAddress": management.to_string(),
-                "certificate": certificate,
-                "privateKey": key,
-                "httpPort": setup.proxy.port(),
-                "tlsPort": 1,
-                "profiles": { "default": { "description": "", "validityPeriod": 7_776_000 } },
-            }});
-            let path = setup.directory.join("pebble.json");
-            std::fs::write(&path, config.to_string()).unwrap();
-            let dns_server = Command::new(tools.join("pebble-challtestsrv"))
-                .args([
-                    "-defaultIPv4",
-                    "127.0.0.1",
-                    "-defaultIPv6",
-                    "",
-                    "-http01",
-                    "",
-                    "-https01",
-                    "",
-                ])
-                .args([
-                    "-tlsalpn01",
-                    "",
-                    "-doh",
-                    "",
-                    "-management",
-                    "",
-                    "-dnsserver",
-                    &dns.to_string(),
-                ])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn();
-            processes.push(Process(dns_server.unwrap()));
-            let pebble = Command::new(tools.join("pebble"))
-                .arg("-config")
-                .arg(&path)
-                .args(["-dnsserver", &dns.to_string()])
-                .env("PEBBLE_VA_NOSLEEP", "1")
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn();
-            processes.push(Process(pebble.unwrap()));
-            assert!(eventually(
-                || std::net::TcpStream::connect(directory).is_ok()
-            ));
+            let ca = pebble.run(setup, &mut processes);
             format!(
                 "acme: {{accept_terms: true, directory: 'https://localhost:{}/dir', ca: '{}', \
              storage: '{}'}}\n\
              storage: {{path: '{}'}}\n\
              apps: [{{name: shop, domains: [shop.test, www.shop.test], upstreams: ['{}'], \
              tls: {{acme: true}}}}]",
-                directory.port(),
+                pebble.directory.port(),
                 ca.display(),
                 setup.directory.join("acme").display(),
                 setup.directory.join("data/waf.db").display(),
@@ -167,4 +175,80 @@ fn obtains_and_keeps_a_certificate() {
 
     let request = b"GET /.well-known/acme-challenge/../../x HTTP/1.1\r\nHost: shop.test\r\n\r\n";
     assert!(exchange(connect(waf.proxy), request).starts_with("HTTP/1.1 308"));
+}
+
+#[test]
+#[ignore = "needs Pebble, see the top of this file"]
+fn proves_domains_with_dns() {
+    let pebble = Pebble::new();
+    let mut processes = Vec::new();
+    let provider = Cloudflare::start();
+    provider.tell(pebble.records);
+    let waf = Waf::launch(|setup| {
+        let ca = pebble.run(setup, &mut processes);
+        format!(
+            "{}
+acme: {{accept_terms: true, directory: 'https://localhost:{}/dir', ca: '{}', storage: '{}'}}
+storage: {{path: '{}'}}
+apps:
+- {{name: shop, domains: [shop.test, '*.shop.test'], upstreams: ['{upstream}'], tls: {{acme: true}}}}
+- {{name: exact, domains: [exact.shop.test], upstreams: ['{upstream}']}}",
+            provider.config(&setup.directory),
+            pebble.directory.port(),
+            ca.display(),
+            setup.directory.join("acme").display(),
+            setup.directory.join("data/waf.db").display(),
+            upstream = setup.upstream,
+        )
+    });
+    // The records get some time to spread.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
+    let issued = || certificate_at(waf.tls, "any.shop.test").filter(is_issued);
+    while issued().is_none() && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    let certificate = issued().unwrap_or_else(|| panic!("{}", waf.logs()));
+    let names = certificate.subject_alt_names().unwrap();
+    let mut names: Vec<_> = names.iter().filter_map(|name| name.dnsname()).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["*.shop.test", "shop.test"]);
+
+    let proofs = provider.proofs();
+    assert_eq!(proofs.len(), 2, "{proofs:?}");
+    let name = "_acme-challenge.shop.test";
+    assert!(proofs.iter().all(|(proof, _)| proof == name), "{proofs:?}");
+    assert!(!provider.has_txt(), "a proof was left behind");
+}
+
+#[test]
+#[ignore = "needs Pebble, see the top of this file"]
+fn leaves_no_proof_after_a_failure() {
+    let pebble = Pebble::new();
+    let mut processes = Vec::new();
+    // Its records never reach the DNS server.
+    let provider = Cloudflare::start();
+    let mut waf = Waf::launch(|setup| {
+        let ca = pebble.run(setup, &mut processes);
+        format!(
+            "{}
+acme: {{accept_terms: true, challenge: dns, directory: 'https://localhost:{}/dir', ca: '{}', storage: '{}'}}
+storage: {{path: '{}'}}
+apps: [{{name: shop, domains: [shop.test], upstreams: ['{}'], tls: {{acme: true}}}}]",
+            provider.config(&setup.directory),
+            pebble.directory.port(),
+            ca.display(),
+            setup.directory.join("acme").display(),
+            setup.directory.join("data/waf.db").display(),
+            setup.upstream,
+        )
+    });
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(90);
+    let failed = || waf.logs().contains("with DNS records");
+    while !failed() && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    assert!(failed(), "{}", waf.logs());
+    assert_eq!(provider.proofs().len(), 1);
+    assert!(!provider.has_txt(), "a proof was left behind");
+    assert!(!waf.stop().contains(crate::dns::TOKEN));
 }
