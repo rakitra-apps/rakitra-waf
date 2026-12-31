@@ -4,6 +4,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- Documentation: a Go example on the page about [the visitor's address](docs/configuration/visitor-information.md#go), by [@hamim7xa-eng](https://github.com/hamim7xa-eng) (#52).
+
 ## [1.2.1] - 2026-12-31
 
 Documentation for private access, updates, and certain versions. The program works the same as 1.2.0.

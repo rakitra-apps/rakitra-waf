@@ -135,6 +135,24 @@ server.forward-headers-strategy=native
 
 Then use `request.getRemoteAddr()` and `request.isSecure()`. The built-in Tomcat believes addresses of private networks.
 
+### Go
+
+Check who connected before you believe the header:
+
+```go
+func visitorIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err == nil && host == "127.0.0.1" {
+		if ip := r.Header.Get("X-Forwarded-For"); ip != "" {
+			return ip
+		}
+	}
+	return host
+}
+```
+
+`X-Forwarded-For` holds one address, so nothing has to be split. For another server, compare against the address of the server with Rakitra WAF instead of `127.0.0.1`.
+
 ### Another framework
 
 Look for "trusted proxies" or "behind a reverse proxy" in its documentation. To read the header yourself, first check that the connection comes from Rakitra WAF, and then take `X-Forwarded-For` as it is. There is only one address in it, so nothing has to be split.
