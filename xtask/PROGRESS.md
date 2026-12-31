@@ -14,7 +14,7 @@ Two problems from a first real server are repaired (December 30, 2026), for vers
 
 The panel now works behind Cloudflare and other CDNs (December 31, 2026), for version 1.2.0. It learns the address of the visitor from the CDN, as applications already did, and Let's Encrypt also works when the CDN sends everything to HTTPS. There are two new pages in the documentation: Quick start, and Behind a CDN or proxy. It was tested with requests like those of a CDN, not with a real one yet.
 
-DNS and new ways to the panel are built (January 1, 2027), on the branch `feature/panel-access-and-dns`, in the panel, the TUI, the command line, and the API:
+DNS and new ways to the panel are built (January 1, 2027), for version 1.3.0, in the panel, the TUI, the command line, and the API:
 
 1. The panel in a VPN without HTTPS, your own certificate for the panel, and clear messages about Let's Encrypt.
 2. A menu DNS Provider, with the pages Records, Provider, and Addresses: all records, the proxy, import and export, DNSSEC, and CNAME flattening.

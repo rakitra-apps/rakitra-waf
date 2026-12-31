@@ -3196,7 +3196,7 @@ checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "rakitra-api"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "rakitra-engine",
  "regex",
@@ -3207,7 +3207,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-bot"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.4",
@@ -3217,7 +3217,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-cli"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -3236,7 +3236,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-client"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "http",
  "http-body-util",
@@ -3255,7 +3255,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-cluster"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "openssl",
  "prost",
@@ -3272,7 +3272,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-control"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "arc-swap",
  "argon2",
@@ -3321,7 +3321,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-detect"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "memchr",
  "rakitra-engine",
@@ -3330,7 +3330,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-ebpf"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "aya",
  "thiserror",
@@ -3338,7 +3338,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-engine"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "flate2",
  "ipnet",
@@ -3348,7 +3348,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-plugin"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "rakitra-engine",
  "serde",
@@ -3359,7 +3359,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-proxy"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "arc-swap",
  "argon2",
@@ -3390,7 +3390,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-rules"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "granit-parser",
  "http",
@@ -3412,7 +3412,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-seclang"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "base64 0.23.1",
  "ipnet",
@@ -3426,7 +3426,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-tui"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -3443,7 +3443,7 @@ dependencies = [
 
 [[package]]
 name = "rakitra-waf"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5680,7 +5680,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "1.2.1"
+version = "1.3.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
