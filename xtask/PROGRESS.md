@@ -158,6 +158,8 @@ There is a new page about [private and public access](../docs/installation/priva
 
 On December 31, 2026, after the release of 1.2.0, the image on `ghcr.io` could not be downloaded without signing in for a while. The reason is not known. From 1.2.1 on, the workflows check this for the image and the Helm chart. A version is not published while its image is not public.
 
+Building the packages should take less time from the next release on (December 31, 2026). The workflow `release` builds the two programs at the same time, CI no longer builds the static program twice on Intel, and `cargo-about` and `cargo-cyclonedx` are downloaded and checked instead of built. The cache of the libraries does not depend on our version anymore, and `main` keeps it, so it helps from the second release on. In a virtual machine (ARM), the libraries took 459 seconds the first time and 2 seconds with another version, and the licenses and the SBOM were the same as those of 1.2.1. The workflows themselves have not run yet.
+
 ## Next
 
 1. Ask someone new to install it, and repair what they stumble over.
