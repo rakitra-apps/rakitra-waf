@@ -115,7 +115,7 @@ pub(crate) async fn remote(
             return Problem(refusal).into_response();
         }
         let nobody = nobody("web");
-        match cookie(headers) {
+        match cookie(headers, COOKIE) {
             Some(secret) => {
                 let found = status.accounts.by_session(secret, nobody.clone());
                 found
@@ -147,14 +147,14 @@ fn is_same_origin(headers: &HeaderMap) -> bool {
     authority.is_some_and(|authority| authority.eq_ignore_ascii_case(host))
 }
 
-fn cookie(headers: &HeaderMap) -> Option<&str> {
+pub(crate) fn cookie<'a>(headers: &'a HeaderMap, wanted: &str) -> Option<&'a str> {
     headers
         .get_all(header::COOKIE)
         .iter()
         .filter_map(|value| value.to_str().ok())
         .flat_map(|value| value.split(';'))
         .filter_map(|pair| pair.trim().split_once('='))
-        .find(|(name, _)| *name == COOKIE)
+        .find(|(name, _)| *name == wanted)
         .map(|(_, value)| value)
 }
 
@@ -223,6 +223,6 @@ mod tests {
     #[test]
     fn finds_the_cookie_between_others() {
         let headers = headers(&[(header::COOKIE, "a=1; rakitra_waf_session=abc; b=2")]);
-        assert_eq!(cookie(&headers), Some("abc"));
+        assert_eq!(cookie(&headers, COOKIE), Some("abc"));
     }
 }

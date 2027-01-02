@@ -7,9 +7,11 @@ mod accounts;
 mod advice;
 mod audience;
 mod chat;
+mod feed;
 mod incidents;
 mod pauses;
 mod recorder;
+mod shares;
 mod similar;
 mod statistics;
 #[cfg(test)]
@@ -31,18 +33,19 @@ use sqlx::{Any, AnyPool, Connection, Row, Transaction};
 pub(crate) use access::StoredAccess;
 pub(crate) use accounts::{Account, Audit, AuditFilter, Hash, Invitation, SESSION, Token, User};
 pub(crate) use advice::StoredAdvice;
-pub(crate) use audience::Breakdown;
+pub(crate) use audience::{Breakdown, describe_agent};
 pub(crate) use chat::{Counted, StoredChat, StoredMessage};
 pub(crate) use incidents::{IncidentFilter, Moment, StoredIncident, StoredStage};
 pub(crate) use pauses::Pause;
 pub use recorder::Recorder;
+pub(crate) use shares::StoredShare;
 pub(crate) use similar::Found;
 #[cfg(test)]
 pub(crate) use similar::Similar;
 pub(crate) use statistics::{HOUR, Histogram, MINUTE, MINUTES_KEPT, PULSES, Slice, Tally, Tops};
 
 /// Each script brings the database to the next version.
-const SCHEMA: [&str; 12] = [
+const SCHEMA: [&str; 13] = [
     include_str!("schema.sql"),
     include_str!("accounts.sql"),
     include_str!("pauses.sql"),
@@ -55,6 +58,7 @@ const SCHEMA: [&str; 12] = [
     include_str!("advice_about.sql"),
     include_str!("incidents.sql"),
     include_str!("chat.sql"),
+    include_str!("shares.sql"),
 ];
 /// Version of the database that this program writes.
 pub(crate) const SCHEMA_VERSION: i64 = SCHEMA.len() as i64;
@@ -79,7 +83,7 @@ pub struct Store {
 }
 
 /// PostgreSQL began with version 5. Later scripts bring it to the next version.
-const POSTGRES: [&str; 8] = [
+const POSTGRES: [&str; 9] = [
     include_str!("postgres.sql"),
     include_str!("audience_postgres.sql"),
     include_str!("user_apps.sql"),
@@ -88,6 +92,7 @@ const POSTGRES: [&str; 8] = [
     include_str!("advice_about.sql"),
     include_str!("incidents.sql"),
     include_str!("chat.sql"),
+    include_str!("shares.sql"),
 ];
 const POSTGRES_START: i64 = 5;
 /// Keeps two control planes from creating the tables at the same time.

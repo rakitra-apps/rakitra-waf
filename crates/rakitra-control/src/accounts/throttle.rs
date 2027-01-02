@@ -13,6 +13,8 @@ const MAX_UNKNOWN: usize = 10_000;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub(super) enum Key {
     User(i64),
+    /// Renewing a link.
+    Share(String),
     /// Behaves the same, so that nobody can find out which addresses exist.
     Unknown(String),
 }

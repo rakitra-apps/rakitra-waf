@@ -1723,6 +1723,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/share/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Uses a link on this device. No other device can use it afterwards. */
+        post: operations["claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/share/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lets an expired link work again for the same time. Needs a code of the admin who made it. */
+        post: operations["renew"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/share/traffic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** What someone with a link gets to see. */
+        post: operations["watch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Links with which someone without an account can watch. */
+        get: operations["shares"];
+        put?: never;
+        /** Makes a link. It needs a code from the authenticator app, and works on one device. */
+        post: operations["add_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shares/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lets the next device that opens the link use it, instead of the present one. */
+        post: operations["release_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shares/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revoke_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/statistics": {
         parameters: {
             query?: never;
@@ -1801,6 +1903,40 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["revoke_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/traffic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The last requests, at most 50. Empty while live traffic is off. */
+        get: operations["traffic"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/traffic/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether live traffic is on, and whether it can be shared. */
+        get: operations["settings"];
+        put?: never;
+        post: operations["set_settings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3018,6 +3154,13 @@ export interface components {
             /** Format: int64 */
             requests: number;
         };
+        /** @description The link is only shown once. */
+        CreatedShare: {
+            /** @description The end of the address, with the secret: `/live#rws_...` */
+            path: string;
+            share: components["schemas"]["Share"];
+            urls: string[];
+        };
         CreatedToken: {
             details: components["schemas"]["ApiToken"];
             /** @description Only shown once. */
@@ -3815,6 +3958,8 @@ export interface components {
         Identity: {
             /** @description The only applications they may use. All when empty. */
             apps: string[];
+            /** @description Whether the page with the live traffic can be used. */
+            live_traffic?: boolean;
             /** @description Email address, or a description when it is not a person with an account. */
             name: string;
             /**
@@ -4020,6 +4165,99 @@ export interface components {
             /** @default 32768 */
             url_bytes: number;
         };
+        LiveChange: {
+            accept_loosening?: boolean;
+            /** @description Only show what would change. */
+            dry_run?: boolean;
+            settings: components["schemas"]["LiveSettings"];
+        };
+        /** @description A request that is over. Only kept in memory, and only for a short time. */
+        LiveRequest: {
+            /** @description `passed`, `flagged` or `blocked`. */
+            action: string;
+            app: string;
+            /** @description Whether an attack was recognized. Otherwise it was, for example, a rate limit. */
+            attack: boolean;
+            browser: string;
+            /** @description Kind of what was found, as in the statistics. */
+            category?: string | null;
+            /** @description Shortened or absent for some links. */
+            client?: string | null;
+            /** @description Two letters. */
+            country?: string | null;
+            /** @description The event with everything that is known. Absent in links. */
+            event?: string | null;
+            /** @example GET */
+            method: string;
+            /**
+             * Format: int32
+             * @description Without an end for WebSocket.
+             */
+            milliseconds?: number | null;
+            /**
+             * Format: int64
+             * @description Increases with each request.
+             */
+            number: number;
+            /** @description Without the query. What looks like a secret is masked. */
+            path: string;
+            rules: components["schemas"]["LiveRule"][];
+            /** Format: int32 */
+            score: number;
+            /**
+             * Format: int32
+             * @description Absent when the visitor left before the answer.
+             */
+            status?: number | null;
+            /** @description Operating system. */
+            system: string;
+            /** Format: int32 */
+            threshold: number;
+            /** Format: int64 */
+            time: number;
+        };
+        LiveRule: {
+            id: string;
+            name?: string | null;
+        };
+        LiveSettings: {
+            /** @description Off until an admin turns it on. */
+            enabled: boolean;
+            /**
+             * Format: int32
+             * @description Links that can exist at the same time, 1 to 50.
+             */
+            max_links: number;
+            /** @description Whether links work with which someone without an account can watch. */
+            sharing: boolean;
+        };
+        /** @description The last requests, the oldest first. */
+        LiveTraffic: {
+            /**
+             * Format: int64
+             * @description Those of `total` that were refused.
+             */
+            blocked: number;
+            /** @description When it is off, there are no requests. */
+            enabled: boolean;
+            /**
+             * Format: int64
+             * @description Those of `total` that were let through although something was found.
+             */
+            flagged: number;
+            /**
+             * Format: int64
+             * @description Send it as `after` to only get what is new.
+             */
+            next: number;
+            requests: components["schemas"]["LiveRequest"][];
+            /**
+             * Format: int64
+             * @description All requests of these applications since this was turned on. Under heavy traffic, only
+             *     some of them are in `requests`.
+             */
+            total: number;
+        };
         /** @description Someone who is locked out after failed logins. */
         Lock: {
             /**
@@ -4166,6 +4404,20 @@ export interface components {
             name: string | null;
             /** @default  */
             role: string;
+        };
+        NewShare: {
+            addresses?: components["schemas"]["ShareAddresses"];
+            /** @description All applications when empty. */
+            apps?: string[];
+            /** @description From the authenticator app of the admin who makes the link. */
+            code: string;
+            /** @description Whose code it is. Only needed on the server itself, where nobody is signed in. */
+            email?: string | null;
+            /**
+             * Format: int32
+             * @description 1 to 168, which is 7 days.
+             */
+            hours: number;
         };
         NewToken: {
             /**
@@ -4789,6 +5041,69 @@ export interface components {
         /** @description Whether there is an account yet. */
         Setup: {
             needed: boolean;
+        };
+        Share: {
+            addresses: components["schemas"]["ShareAddresses"];
+            apps: string[];
+            /** Format: int64 */
+            created: number;
+            /** @description The admin whose code renews it. */
+            creator: string;
+            device?: components["schemas"]["ShareDevice"] | null;
+            /** Format: int64 */
+            expires: number;
+            /** Format: int32 */
+            hours: number;
+            id: string;
+            /** @description `active`, `expired`, or `stopped` when its creator is not an active admin anymore. */
+            state: string;
+        };
+        /**
+         * @description How visitors are shown to someone with a link.
+         * @enum {string}
+         */
+        ShareAddresses: "hidden" | "masked" | "full";
+        ShareDevice: {
+            address: string;
+            /** @description For example `Firefox, Linux`. */
+            name: string;
+            /** Format: int64 */
+            seen: number;
+        };
+        ShareRenewal: {
+            /** @description From the authenticator app of the admin who made the link. */
+            code: string;
+            token: string;
+        };
+        ShareToken: {
+            /**
+             * Format: int64
+             * @description Only requests after this one.
+             */
+            after?: number | null;
+            token: string;
+        };
+        /** @description What someone with a link gets to see. */
+        SharedTraffic: {
+            /** Format: int64 */
+            expires?: number | null;
+            /**
+             * Format: int32
+             * @description How long it works after it was renewed.
+             */
+            hours?: number | null;
+            /**
+             * @description `new` when no device uses it yet, `other` when another device does, `expired`, or
+             *     `active`.
+             */
+            state: string;
+            traffic?: components["schemas"]["LiveTraffic"] | null;
+        };
+        Shares: {
+            settings: components["schemas"]["LiveSettings"];
+            shares: components["schemas"]["Share"][];
+            /** @description Where others can open the panel. Without one, links only work on this server. */
+            urls: string[];
         };
         /** @description One line of a rule set that has no effect. */
         SkippedLine: {
@@ -8534,6 +8849,215 @@ export interface operations {
             };
         };
     };
+    claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareToken"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    renew: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareRenewal"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareToken"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedTraffic"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    shares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shares"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    add_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewShare"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedShare"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    release_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    revoke_share: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
     statistics: {
         parameters: {
             query?: {
@@ -8704,6 +9228,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Done"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    traffic: {
+        parameters: {
+            query?: {
+                /** @description Only this application. */
+                app?: string;
+                /** @description Only requests after this one: `next` of the last answer. */
+                after?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveTraffic"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSettings"];
+                };
+            };
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Failure"];
+                };
+            };
+        };
+    };
+    set_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Plan"];
                 };
             };
             "4XX": {

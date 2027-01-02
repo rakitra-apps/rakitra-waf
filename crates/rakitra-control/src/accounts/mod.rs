@@ -2,6 +2,7 @@
 //! Accounts, sessions and tokens (SC-01, SC-02, OP-05).
 
 mod secret;
+mod shares;
 
 pub(crate) use secret::hash_password;
 #[cfg(test)]
@@ -39,6 +40,7 @@ type Outcome<T> = Result<T, Refusal>;
 pub(crate) struct Accounts {
     manager: Arc<Manager>,
     throttle: Throttle,
+    pace: shares::Pace,
     tickets: SyncMutex<HashMap<Hash, (i64, Instant)>>,
     /// Held during changes to users, so that the last administrator cannot disappear when two
     /// changes happen at the same time.
@@ -87,6 +89,7 @@ impl Accounts {
         Self {
             manager,
             throttle: Throttle::default(),
+            pace: shares::Pace::default(),
             tickets: SyncMutex::default(),
             changes: Mutex::default(),
         }

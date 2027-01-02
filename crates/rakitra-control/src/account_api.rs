@@ -141,14 +141,21 @@ pub(crate) async fn verify(
 
 /// Who is logged in. 401 when nobody is.
 #[utoipa::path(get, path = "/api/v1/auth/me", responses((status = 200, body = Identity), (status = "4XX", body = Failure)))]
-pub(crate) async fn me(Extension(caller): Extension<Caller>) -> Answer<Identity> {
+pub(crate) async fn me(
+    State(status): Shared,
+    Extension(caller): Extension<Caller>,
+) -> Answer<Identity> {
     if let Some(problem) = &caller.problem {
         return Err(Problem(problem.clone()));
     }
     if caller.who == Who::Nobody {
         return Err(Problem(Refusal::Unauthenticated("sign in first".into())));
     }
-    Ok(Json(caller.identity()))
+    let live_traffic = status.manager.live_settings().await.enabled;
+    Ok(Json(Identity {
+        live_traffic,
+        ..caller.identity()
+    }))
 }
 
 /// Ends the session.

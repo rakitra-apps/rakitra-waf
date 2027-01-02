@@ -4458,6 +4458,266 @@
         }
       }
     },
+    "/api/v1/share/claim": {
+      "post": {
+        "tags": [
+          "traffic_api"
+        ],
+        "summary": "Uses a link on this device. No other device can use it afterwards.",
+        "operationId": "claim",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/share/renew": {
+      "post": {
+        "tags": [
+          "traffic_api"
+        ],
+        "summary": "Lets an expired link work again for the same time. Needs a code of the admin who made it.",
+        "operationId": "renew",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareRenewal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/share/traffic": {
+      "post": {
+        "tags": [
+          "traffic_api"
+        ],
+        "summary": "What someone with a link gets to see.",
+        "operationId": "watch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedTraffic"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shares": {
+      "get": {
+        "tags": [
+          "traffic_api"
+        ],
+        "summary": "Links with which someone without an account can watch.",
+        "operationId": "shares",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shares"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "traffic_api"
+        ],
+        "summary": "Makes a link. It needs a code from the authenticator app, and works on one device.",
+        "operationId": "add_share",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewShare"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedShare"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shares/{id}/release": {
+      "post": {
+        "tags": [
+          "traffic_api"
+        ],
+        "summary": "Lets the next device that opens the link use it, instead of the present one.",
+        "operationId": "release_share",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shares/{id}/revoke": {
+      "post": {
+        "tags": [
+          "traffic_api"
+        ],
+        "operationId": "revoke_share",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/statistics": {
       "get": {
         "tags": [
@@ -4727,6 +4987,121 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Done"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/traffic": {
+      "get": {
+        "tags": [
+          "traffic_api"
+        ],
+        "summary": "The last requests, at most 50. Empty while live traffic is off.",
+        "operationId": "traffic",
+        "parameters": [
+          {
+            "name": "app",
+            "in": "query",
+            "description": "Only this application.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Only requests after this one: `next` of the last answer.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveTraffic"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/traffic/settings": {
+      "get": {
+        "tags": [
+          "traffic_api"
+        ],
+        "summary": "Whether live traffic is on, and whether it can be shared.",
+        "operationId": "settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveSettings"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "traffic_api"
+        ],
+        "operationId": "set_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
                 }
               }
             }
@@ -7850,6 +8225,30 @@
           }
         }
       },
+      "CreatedShare": {
+        "type": "object",
+        "description": "The link is only shown once.",
+        "required": [
+          "path",
+          "urls",
+          "share"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The end of the address, with the secret: `/live#rws_...`"
+          },
+          "share": {
+            "$ref": "#/components/schemas/Share"
+          },
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CreatedToken": {
         "type": "object",
         "required": [
@@ -10051,6 +10450,10 @@
             },
             "description": "The only applications they may use. All when empty."
           },
+          "live_traffic": {
+            "type": "boolean",
+            "description": "Whether the page with the live traffic can be used."
+          },
           "name": {
             "type": "string",
             "description": "Email address, or a description when it is not a person with an account."
@@ -10572,6 +10975,229 @@
         },
         "additionalProperties": false
       },
+      "LiveChange": {
+        "type": "object",
+        "required": [
+          "settings"
+        ],
+        "properties": {
+          "accept_loosening": {
+            "type": "boolean"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "description": "Only show what would change."
+          },
+          "settings": {
+            "$ref": "#/components/schemas/LiveSettings"
+          }
+        }
+      },
+      "LiveRequest": {
+        "type": "object",
+        "description": "A request that is over. Only kept in memory, and only for a short time.",
+        "required": [
+          "number",
+          "time",
+          "app",
+          "method",
+          "path",
+          "browser",
+          "system",
+          "action",
+          "attack",
+          "rules",
+          "score",
+          "threshold"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "description": "`passed`, `flagged` or `blocked`."
+          },
+          "app": {
+            "type": "string"
+          },
+          "attack": {
+            "type": "boolean",
+            "description": "Whether an attack was recognized. Otherwise it was, for example, a rate limit."
+          },
+          "browser": {
+            "type": "string"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Kind of what was found, as in the statistics."
+          },
+          "client": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Shortened or absent for some links."
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Two letters."
+          },
+          "event": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The event with everything that is known. Absent in links."
+          },
+          "method": {
+            "type": "string",
+            "example": "GET"
+          },
+          "milliseconds": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Without an end for WebSocket.",
+            "minimum": 0
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Increases with each request."
+          },
+          "path": {
+            "type": "string",
+            "description": "Without the query. What looks like a secret is masked."
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveRule"
+            }
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "status": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Absent when the visitor left before the answer.",
+            "minimum": 0
+          },
+          "system": {
+            "type": "string",
+            "description": "Operating system."
+          },
+          "threshold": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "time": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "LiveRule": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "LiveSettings": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "sharing",
+          "max_links"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Off until an admin turns it on."
+          },
+          "max_links": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Links that can exist at the same time, 1 to 50.",
+            "minimum": 0
+          },
+          "sharing": {
+            "type": "boolean",
+            "description": "Whether links work with which someone without an account can watch."
+          }
+        }
+      },
+      "LiveTraffic": {
+        "type": "object",
+        "description": "The last requests, the oldest first.",
+        "required": [
+          "enabled",
+          "next",
+          "total",
+          "flagged",
+          "blocked",
+          "requests"
+        ],
+        "properties": {
+          "blocked": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Those of `total` that were refused.",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "When it is off, there are no requests."
+          },
+          "flagged": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Those of `total` that were let through although something was found.",
+            "minimum": 0
+          },
+          "next": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Send it as `after` to only get what is new."
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveRequest"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "All requests of these applications since this was turned on. Under heavy traffic, only\nsome of them are in `requests`.",
+            "minimum": 0
+          }
+        }
+      },
       "Lock": {
         "type": "object",
         "description": "Someone who is locked out after failed logins.",
@@ -10906,6 +11532,42 @@
           "role": {
             "type": "string",
             "default": ""
+          }
+        }
+      },
+      "NewShare": {
+        "type": "object",
+        "required": [
+          "hours",
+          "code"
+        ],
+        "properties": {
+          "addresses": {
+            "$ref": "#/components/schemas/ShareAddresses"
+          },
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "All applications when empty."
+          },
+          "code": {
+            "type": "string",
+            "description": "From the authenticator app of the admin who makes the link."
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Whose code it is. Only needed on the server itself, where nobody is signed in."
+          },
+          "hours": {
+            "type": "integer",
+            "format": "int32",
+            "description": "1 to 168, which is 7 days.",
+            "minimum": 0
           }
         }
       },
@@ -12670,6 +13332,196 @@
         "properties": {
           "needed": {
             "type": "boolean"
+          }
+        }
+      },
+      "Share": {
+        "type": "object",
+        "required": [
+          "id",
+          "creator",
+          "apps",
+          "addresses",
+          "hours",
+          "created",
+          "expires",
+          "state"
+        ],
+        "properties": {
+          "addresses": {
+            "$ref": "#/components/schemas/ShareAddresses"
+          },
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "created": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "creator": {
+            "type": "string",
+            "description": "The admin whose code renews it."
+          },
+          "device": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ShareDevice",
+                "description": "The only device that can use it. Absent until someone opens it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "hours": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "`active`, `expired`, or `stopped` when its creator is not an active admin anymore."
+          }
+        }
+      },
+      "ShareAddresses": {
+        "type": "string",
+        "description": "How visitors are shown to someone with a link.",
+        "enum": [
+          "hidden",
+          "masked",
+          "full"
+        ]
+      },
+      "ShareDevice": {
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "seen"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "For example `Firefox, Linux`."
+          },
+          "seen": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ShareRenewal": {
+        "type": "object",
+        "required": [
+          "token",
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "From the authenticator app of the admin who made the link."
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "ShareToken": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "after": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Only requests after this one."
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "SharedTraffic": {
+        "type": "object",
+        "description": "What someone with a link gets to see.",
+        "required": [
+          "state"
+        ],
+        "properties": {
+          "expires": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "hours": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "How long it works after it was renewed.",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "description": "`new` when no device uses it yet, `other` when another device does, `expired`, or\n`active`."
+          },
+          "traffic": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LiveTraffic",
+                "description": "Only when it is active."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "Shares": {
+        "type": "object",
+        "required": [
+          "settings",
+          "urls",
+          "shares"
+        ],
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/LiveSettings"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Share"
+            }
+          },
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where others can open the panel. Without one, links only work on this server."
           }
         }
       },

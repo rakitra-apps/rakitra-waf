@@ -13,6 +13,7 @@ mod integrations;
 mod servers;
 mod statistics;
 pub mod text;
+mod traffic;
 mod types;
 mod update;
 
@@ -35,6 +36,7 @@ pub use incidents::*;
 pub use integrations::*;
 pub use servers::{Known, Servers};
 pub use statistics::*;
+pub use traffic::*;
 pub use types::*;
 pub use update::*;
 
@@ -442,6 +444,12 @@ impl<'a> Client<'a> {
         let path = format!("/api/v1/dns/zones/{}/export", segment(zone));
         let bytes = self.fetch(Method::GET, &path, Vec::new()).await?;
         String::from_utf8(bytes.to_vec()).map_err(unreadable)
+    }
+
+    /// A link with which someone without an account can watch the live traffic. The panel does
+    /// everything else about it.
+    pub async fn add_share(&self, new: &NewShare) -> Result<CreatedShare, ClientError> {
+        self.post("/api/v1/shares", new).await
     }
 
     pub async fn set_metrics(&self, change: &MetricsChange) -> Result<MetricsPlan, ClientError> {

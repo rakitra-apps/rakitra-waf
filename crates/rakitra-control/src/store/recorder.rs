@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use arc_swap::ArcSwap;
-use rakitra_client::Pulse;
+use rakitra_client::{LiveTraffic, Pulse};
 use rakitra_engine::{Action, Client, Limits, Masker, Request, Verdict};
 use rakitra_proxy::{Finished, Observation, Observer};
 use rakitra_rules::{Config, StorageConfig};
 use tokio::sync::{OnceCell, mpsc, watch};
 
 use super::audience::Seen;
+use super::feed::{Feed, Rules};
 use super::statistics::Pulses;
 use super::{Breakdown, NewEntry, NewEvent, Store, StoreError, Tally, Traffic, Used, now};
 use crate::alerts::Alerts;
@@ -38,6 +39,9 @@ pub struct Recorder {
     waiting_bytes: Arc<AtomicUsize>,
     counts: Mutex<Counts>,
     pulses: Mutex<Pulses>,
+    /// Whether `feed` wants anything, to find out without waiting for it.
+    watching: AtomicBool,
+    feed: Mutex<Feed>,
     audience: Mutex<HashMap<String, Breakdown>>,
     /// Everything since the start, for metrics. A second behind, so that requests do not have to
     /// count twice.
@@ -60,6 +64,7 @@ struct Settings {
     /// How long conversations with the AI chat are kept.
     chat_days: u32,
     masker: Masker,
+    rules: Rules,
 }
 
 #[derive(Default)]
@@ -90,6 +95,8 @@ struct Waiting {
 impl Recorder {
     pub fn new(config: &Config) -> Self {
         let (queue, waiting) = mpsc::channel(QUEUE);
+        let mut feed = Feed::default();
+        feed.configure(config);
         Self {
             settings: ArcSwap::from_pointee(Settings::new(config)),
             queue,
@@ -97,6 +104,8 @@ impl Recorder {
             waiting_bytes: Arc::default(),
             counts: Mutex::default(),
             pulses: Mutex::default(),
+            watching: AtomicBool::new(config.live_traffic.enabled),
+            feed: Mutex::new(feed),
             audience: Mutex::default(),
             totals: Mutex::default(),
             requests: AtomicU64::new(0),
@@ -108,6 +117,11 @@ impl Recorder {
 
     pub(crate) fn configure(&self, config: &Config) {
         self.settings.store(Arc::new(Settings::new(config)));
+        let mut feed = self.feed.lock().unwrap_or_else(PoisonError::into_inner);
+        feed.configure(config);
+        drop(feed);
+        let watching = config.live_traffic.enabled;
+        self.watching.store(watching, Ordering::Relaxed);
         self.syslog.configure(config.syslog.as_ref());
         self.alerts.configure(&config.notifications);
     }
@@ -148,6 +162,15 @@ impl Recorder {
     pub(crate) fn pulses(&self, from: i64, to: i64, chosen: impl Fn(&str) -> bool) -> Vec<Pulse> {
         let pulses = self.pulses.lock().unwrap_or_else(PoisonError::into_inner);
         pulses.read(from, to, chosen)
+    }
+
+    /// The last requests, or those after `after`.
+    pub(crate) fn traffic(&self, after: Option<i64>, chosen: impl Fn(&str) -> bool) -> LiveTraffic {
+        let feed = self.feed.lock().unwrap_or_else(PoisonError::into_inner);
+        let found = feed.read(after, chosen);
+        drop(feed);
+        let settings = self.settings.load();
+        found.describe(&settings.masker, &settings.rules)
     }
 
     /// Handles what was seen until `shutdown` becomes true. Without a database, only syslog,
@@ -342,6 +365,10 @@ impl Observer for Recorder {
         let mut pulses = self.pulses.lock().unwrap_or_else(PoisonError::into_inner);
         pulses.add(now(), finished);
         drop(pulses);
+        if self.watching.load(Ordering::Relaxed) {
+            let mut feed = self.feed.lock().unwrap_or_else(PoisonError::into_inner);
+            feed.add(now(), finished);
+        }
         let seen = Seen::new(finished);
         let mut audience = self.audience.lock().unwrap_or_else(PoisonError::into_inner);
         if !audience.contains_key(finished.app) {
@@ -359,6 +386,7 @@ impl Settings {
             storage: config.storage.clone(),
             chat_days: config.advisor.chat.keep_days,
             masker: Masker::new(&config.logging.mask),
+            rules: Rules::new(config),
         }
     }
 }

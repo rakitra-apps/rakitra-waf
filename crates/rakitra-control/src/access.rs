@@ -37,6 +37,9 @@ pub(crate) enum Scope {
     DnsRead,
     /// Can lead every domain of the provider elsewhere.
     DnsWrite,
+    /// Links with which someone without an account can watch. Needs a person with an
+    /// authenticator, so it is never given to a token.
+    TrafficShare,
     /// Users and tokens. Never given to a token, because it could give itself more.
     AccountsWrite,
 }
@@ -48,7 +51,7 @@ pub(crate) enum Role {
     Admin,
 }
 
-const SCOPES: [(Scope, &str, Role); 21] = [
+const SCOPES: [(Scope, &str, Role); 22] = [
     (Scope::AppsRead, "apps:read", Role::Viewer),
     (Scope::AppsMode, "apps:mode", Role::Operator),
     (Scope::RulesRead, "rules:read", Role::Viewer),
@@ -69,6 +72,7 @@ const SCOPES: [(Scope, &str, Role); 21] = [
     (Scope::Update, "update:write", Role::Admin),
     (Scope::DnsRead, "dns:read", Role::Admin),
     (Scope::DnsWrite, "dns:write", Role::Admin),
+    (Scope::TrafficShare, "traffic:share", Role::Admin),
     (Scope::AccountsWrite, "accounts:write", Role::Admin),
 ];
 
@@ -89,11 +93,15 @@ impl Scope {
         self.entry().1
     }
 
+    fn is_for_tokens(self) -> bool {
+        !matches!(self, Self::AccountsWrite | Self::TrafficShare)
+    }
+
     /// A scope that a token may have.
     pub fn for_token(name: &str) -> Option<Self> {
         SCOPES
             .iter()
-            .find(|(scope, known, _)| *known == name && *scope != Self::AccountsWrite)
+            .find(|(scope, known, _)| *known == name && scope.is_for_tokens())
             .map(|(scope, ..)| *scope)
     }
 
@@ -125,9 +133,7 @@ impl Scope {
     }
 
     pub fn token_names() -> String {
-        let names = SCOPES
-            .iter()
-            .filter(|(scope, ..)| *scope != Self::AccountsWrite);
+        let names = SCOPES.iter().filter(|(scope, ..)| scope.is_for_tokens());
         names
             .map(|(_, name, _)| *name)
             .collect::<Vec<_>>()
@@ -300,6 +306,7 @@ impl Caller {
                 .collect(),
             apps: self.apps.clone(),
             recovery_codes,
+            live_traffic: false,
         }
     }
 }
@@ -325,6 +332,7 @@ mod tests {
         assert_eq!(Scope::for_token("accounts:write"), None);
         assert_eq!(Scope::for_token("events:read"), Some(Scope::EventsRead));
         assert!(!Scope::token_names().contains("accounts"));
+        assert_eq!(Scope::for_token("traffic:share"), None);
     }
 
     #[test]

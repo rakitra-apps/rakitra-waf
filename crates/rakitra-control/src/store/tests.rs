@@ -343,7 +343,7 @@ async fn upgrades_an_older_database() {
          DROP TABLE sessions; DROP TABLE tokens; DROP TABLE audit; DROP TABLE pauses;
          DROP TABLE access_entries; DROP TABLE statistics;
          DROP TABLE breakdowns; DROP TABLE sketches; DROP TABLE advice; DROP TABLE advice_days;
-         DROP TABLE chat_messages; DROP TABLE chats; DROP TABLE chat_days;
+         DROP TABLE shares; DROP TABLE chat_messages; DROP TABLE chats; DROP TABLE chat_days;
          DROP TABLE incident_stages; DROP TABLE incidents; DROP INDEX events_incident;
          DROP INDEX events_new; ALTER TABLE events DROP COLUMN incident;
          ALTER TABLE events DROP COLUMN stage;
@@ -370,7 +370,7 @@ async fn people_of_an_older_database_keep_all_applications() {
     sqlx::raw_sql(
         "ALTER TABLE users DROP COLUMN apps; ALTER TABLE invitations DROP COLUMN apps;
          DROP TABLE advice; DROP TABLE advice_days;
-         DROP TABLE chat_messages; DROP TABLE chats; DROP TABLE chat_days;
+         DROP TABLE shares; DROP TABLE chat_messages; DROP TABLE chats; DROP TABLE chat_days;
          DROP TABLE incident_stages; DROP TABLE incidents; DROP INDEX events_incident;
          DROP INDEX events_new; ALTER TABLE events DROP COLUMN incident;
          ALTER TABLE events DROP COLUMN stage;
@@ -688,7 +688,7 @@ async fn opening_again_changes_nothing() {
         .unwrap();
     assert!(columns.contains("about"), "{columns}");
     sqlx::raw_sql(
-        "DROP TABLE chat_messages; DROP TABLE chats; DROP TABLE chat_days;
+        "DROP TABLE shares; DROP TABLE chat_messages; DROP TABLE chats; DROP TABLE chat_days;
          DROP TABLE incident_stages; DROP TABLE incidents; DROP INDEX events_incident;
          DROP INDEX events_new; ALTER TABLE events DROP COLUMN incident;
          ALTER TABLE events DROP COLUMN stage;

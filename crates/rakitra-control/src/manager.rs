@@ -25,6 +25,7 @@ mod remote;
 mod rules;
 mod schema;
 mod statistics;
+mod traffic;
 mod update;
 
 use std::collections::HashSet;

@@ -37,6 +37,7 @@ mod secrets;
 mod socket;
 mod store;
 mod syslog;
+mod traffic_api;
 mod update;
 mod update_api;
 mod upload;
@@ -148,6 +149,16 @@ pub use store::{Recorder, Store, StoreError};
         live::statistics,
         live::audience,
         live::live,
+        traffic_api::traffic,
+        traffic_api::settings,
+        traffic_api::set_settings,
+        traffic_api::shares,
+        traffic_api::add_share,
+        traffic_api::release_share,
+        traffic_api::revoke_share,
+        traffic_api::claim,
+        traffic_api::watch,
+        traffic_api::renew,
         api::replay_recordings,
         api::replay_progress,
         api::preview_block_page,
@@ -356,7 +367,10 @@ impl Api {
             .route("/auth/verify", post(account_api::verify))
             .route("/auth/me", get(account_api::me))
             .route("/auth/logout", post(account_api::logout))
-            .route("/auth/password", post(account_api::change_password));
+            .route("/auth/password", post(account_api::change_password))
+            .route("/share/claim", post(traffic_api::claim))
+            .route("/share/traffic", post(traffic_api::watch))
+            .route("/share/renew", post(traffic_api::renew));
         let accounts = Router::new()
             .route("/users", get(account_api::users))
             .route("/users/invite", post(account_api::invite))
@@ -460,6 +474,30 @@ impl Api {
             .route(
                 "/statistics/audience",
                 only(Scope::EventsRead, get(live::audience)),
+            )
+            .route(
+                "/traffic",
+                only(Scope::EventsRead, get(traffic_api::traffic)),
+            )
+            .route(
+                "/traffic/settings",
+                read_config(get(traffic_api::settings))
+                    .merge(write_config(post(traffic_api::set_settings))),
+            )
+            .route(
+                "/shares",
+                only(
+                    Scope::TrafficShare,
+                    get(traffic_api::shares).post(traffic_api::add_share),
+                ),
+            )
+            .route(
+                "/shares/{id}/release",
+                only(Scope::TrafficShare, post(traffic_api::release_share)),
+            )
+            .route(
+                "/shares/{id}/revoke",
+                only(Scope::TrafficShare, post(traffic_api::revoke_share)),
             )
             .route("/statistics/live", only(Scope::EventsRead, get(live::live)))
             .route(

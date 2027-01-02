@@ -19,6 +19,9 @@ pub struct Identity {
     pub apps: Vec<String>,
     /// Recovery codes that were not used yet. Absent when there is no account.
     pub recovery_codes: Option<u32>,
+    /// Whether the page with the live traffic can be used.
+    #[serde(default)]
+    pub live_traffic: bool,
 }
 
 /// Whether there is an account yet.

@@ -77,6 +77,7 @@ impl DataPlane for Plane {
 pub(crate) struct Panel {
     router: Router,
     pub manager: Arc<Manager>,
+    recorder: Arc<Recorder>,
     directory: PathBuf,
     _stop: watch::Sender<bool>,
 }
@@ -127,7 +128,13 @@ apps:
         std::fs::write(&path, &yaml).unwrap();
         let config = Config::parse(&yaml).unwrap();
         let recorder = Arc::new(Recorder::new(&config));
-        let manager = Arc::new(Manager::new(&path, yaml, config, Arc::new(Plane), recorder));
+        let manager = Arc::new(Manager::new(
+            &path,
+            yaml,
+            config,
+            Arc::new(Plane),
+            recorder.clone(),
+        ));
         let (stop, stopped) = watch::channel(false);
         let running = manager.clone();
         let shutdown = Extension(stopped.clone());
@@ -138,6 +145,7 @@ apps:
         Self {
             router: Api::new("0", manager.clone()).panel().layer(shutdown),
             manager,
+            recorder,
             directory,
             _stop: stop,
         }
@@ -278,6 +286,9 @@ async fn nothing_is_open_without_logging_in() {
         "/auth/login",
         "/auth/verify",
         "/auth/logout",
+        "/share/claim",
+        "/share/traffic",
+        "/share/renew",
     ];
     let described: Value = serde_json::from_str(&crate::openapi().unwrap()).unwrap();
     let mut checked = 0;
@@ -848,4 +859,314 @@ async fn the_audit_log_is_complete_and_has_no_secrets() {
         let secret = secret.as_bytes();
         assert!(!stored.windows(secret.len()).any(|part| part == secret));
     }
+}
+
+const SHARING: &str = "live_traffic: {enabled: true, sharing: true}";
+
+impl Panel {
+    /// A code that was not used yet, of the period after that of the enrolment.
+    async fn share(&self, person: &Person, period: u64, more: Value) -> Answer {
+        let mut body =
+            json!({ "hours": 24, "code": code(&person.secret, person.enrolled + period * 30) });
+        for (name, value) in more.as_object().unwrap() {
+            body[name] = value.clone();
+        }
+        self.post("/shares", &person.cookie, body).await
+    }
+
+    fn visit(&self) {
+        let client = Some(IpAddr::from([203, 0, 113, 7]));
+        rakitra_proxy::Observer::finish(
+            &*self.recorder,
+            &rakitra_proxy::Finished {
+                app: "shop",
+                status: Some(403),
+                refused: true,
+                found: true,
+                method: "GET",
+                event: Some("RKT-0000-0001"),
+                rules: &["sqli-001".into()],
+                score: 10,
+                threshold: 5,
+                inspection: Duration::ZERO,
+                total: None,
+                visitor: rakitra_proxy::Visitor {
+                    client,
+                    path: b"/login",
+                    ..rakitra_proxy::Visitor::default()
+                },
+            },
+        );
+    }
+
+    async fn expire_shares(&self) {
+        let store = self.manager.store().unwrap();
+        for share in store.shares().await.unwrap() {
+            assert!(store.renew_share(&share, 1).await.unwrap());
+        }
+    }
+}
+
+fn token_of(created: &Answer) -> String {
+    assert_eq!(created.status, StatusCode::OK, "{}", created.body);
+    let path = created.body["path"].as_str().unwrap();
+    path.strip_prefix("/live#").unwrap().to_owned()
+}
+
+#[tokio::test]
+async fn live_traffic_is_off_by_default() {
+    let panel = Panel::start().await;
+    let admin = panel.first_admin().await;
+    panel.visit();
+    let traffic = panel.get("/traffic", &admin.cookie).await.body;
+    assert_eq!(
+        (&traffic["enabled"], &traffic["requests"]),
+        (&json!(false), &json!([]))
+    );
+    // The menu of the panel depends on it.
+    let me = panel.get("/auth/me", &admin.cookie).await.body;
+    assert_eq!(me["live_traffic"], false);
+    let refused = panel.share(&admin, 1, json!({})).await;
+    assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    let settings = |enabled, sharing| {
+        let settings = json!({ "enabled": enabled, "sharing": sharing, "max_links": 1 });
+        json!({ "settings": settings, "dry_run": false, "accept_loosening": false })
+    };
+    let path = "/traffic/settings";
+    let viewer = panel.invite(&admin, "viewer@shop.test", "viewer").await;
+    let denied = panel.post(path, &viewer.cookie, settings(true, true)).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+    let done = panel.post(path, &admin.cookie, settings(true, true)).await;
+    assert_eq!(done.status, StatusCode::OK, "{}", done.body);
+    panel.visit();
+    let traffic = panel.get("/traffic", &viewer.cookie).await.body;
+    assert_eq!(traffic["requests"][0]["client"], "203.0.113.7");
+    assert_eq!(traffic["requests"][0]["event"], "RKT-0000-0001");
+    let me = panel.get("/auth/me", &viewer.cookie).await.body;
+    assert_eq!(me["live_traffic"], true);
+
+    // Turning it off forgets everything, and links stop.
+    let token = token_of(&panel.share(&admin, 1, json!({})).await);
+    let body = json!({ "token": token });
+    assert_eq!(
+        panel.post("/share/claim", "", body.clone()).await.status,
+        StatusCode::OK
+    );
+    panel
+        .post(path, &admin.cookie, settings(false, false))
+        .await;
+    let traffic = panel.get("/traffic", &admin.cookie).await.body;
+    assert_eq!(traffic["requests"], json!([]));
+    let gone = panel.post("/share/traffic", "", body).await;
+    assert_eq!(gone.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn only_admins_with_a_code_make_links() {
+    let panel = Panel::start_with(SHARING).await;
+    let admin = panel.first_admin().await;
+    let operator = panel.invite(&admin, "operator@shop.test", "operator").await;
+    for path in ["/shares", "/shares/1/revoke", "/shares/1/release"] {
+        let answer = panel.post(path, &operator.cookie, json!({})).await;
+        assert_eq!(answer.status, StatusCode::FORBIDDEN, "{path}");
+    }
+    let refused = StatusCode::UNPROCESSABLE_ENTITY;
+    for wrong in [
+        json!({ "code": "000000" }),
+        json!({ "code": admin.recovery_codes[0] }),
+        // It was used to enrol.
+        json!({ "code": code(&admin.secret, admin.enrolled) }),
+        json!({ "hours": 0 }),
+        json!({ "hours": 169 }),
+        json!({ "apps": ["nothing"] }),
+    ] {
+        let answer = panel.share(&admin, 1, wrong.clone()).await;
+        assert_eq!(answer.status, refused, "{wrong}");
+    }
+    let created = panel.share(&admin, 1, json!({ "hours": 168 })).await;
+    let token = token_of(&created);
+    let list = panel.get("/shares", &admin.cookie).await.body;
+    assert_eq!(list["shares"].as_array().unwrap().len(), 1);
+    assert!(!list.to_string().contains(&token));
+    // One link by default.
+    let second = panel.share(&admin, 1, json!({})).await;
+    let error = second.body["error"].as_str().unwrap();
+    assert!(
+        second.status == refused && error.contains("max_links"),
+        "{error}"
+    );
+}
+
+#[tokio::test]
+async fn the_limit_holds_for_links_made_at_the_same_time() {
+    let panel = Panel::start_with(SHARING).await;
+    let admin = panel.first_admin().await;
+    let other = panel.invite(&admin, "other-admin@shop.test", "admin").await;
+    let (a, b) = tokio::join!(
+        panel.share(&admin, 1, json!({})),
+        panel.share(&other, 1, json!({}))
+    );
+    let made = [a, b]
+        .iter()
+        .filter(|one| one.status == StatusCode::OK)
+        .count();
+    assert_eq!(made, 1);
+}
+
+#[tokio::test]
+async fn a_link_works_on_one_device() {
+    let panel = Panel::start_with(SHARING).await;
+    let admin = panel.first_admin().await;
+    panel.visit();
+    let created = panel.share(&admin, 1, json!({ "apps": ["shop"] })).await;
+    let body = json!({ "token": token_of(&created) });
+    let id = created.body["share"]["id"].as_str().unwrap().to_owned();
+    let new = panel.post("/share/traffic", "", body.clone()).await.body;
+    assert_eq!(
+        (&new["state"], &new["traffic"]),
+        (&json!("new"), &json!(null))
+    );
+
+    let (a, b) = tokio::join!(
+        panel.post("/share/claim", "", body.clone()),
+        panel.post("/share/claim", "", body.clone())
+    );
+    let (first, late) = if a.status == StatusCode::OK {
+        (a, b)
+    } else {
+        (b, a)
+    };
+    assert_eq!(
+        (first.status, late.status),
+        (StatusCode::OK, StatusCode::FORBIDDEN)
+    );
+    let device = first.cookie.unwrap();
+    let seen = panel
+        .post("/share/traffic", &device, body.clone())
+        .await
+        .body;
+    assert_eq!(seen["state"], "active");
+    let request = &seen["traffic"]["requests"][0];
+    assert_eq!(request["client"], "203.0.113.x");
+    assert_eq!(
+        (&request["event"], &request["attack"]),
+        (&json!(null), &json!(true))
+    );
+    let other = panel.post("/share/traffic", "", body.clone()).await.body;
+    assert_eq!(
+        (&other["state"], &other["traffic"]),
+        (&json!("other"), &json!(null))
+    );
+
+    let path = format!("/shares/{id}/release");
+    let released = panel.post(&path, &admin.cookie, json!(null)).await;
+    assert_eq!(released.status, StatusCode::OK);
+    tokio::time::sleep(Duration::from_millis(1010)).await;
+    let old = panel
+        .post("/share/traffic", &device, body.clone())
+        .await
+        .body;
+    assert_eq!(old["state"], "new");
+    let next = panel.post("/share/claim", "", body.clone()).await;
+    assert_eq!(next.status, StatusCode::OK);
+    let old = panel
+        .post("/share/traffic", &device, body.clone())
+        .await
+        .body;
+    assert_eq!(old["state"], "other");
+
+    let path = format!("/shares/{id}/revoke");
+    panel.post(&path, &admin.cookie, json!(null)).await;
+    let gone = panel
+        .post("/share/traffic", &next.cookie.unwrap(), body)
+        .await;
+    let never = panel
+        .post("/share/traffic", "", json!({ "token": "rws_0" }))
+        .await;
+    assert_eq!(gone.status, StatusCode::NOT_FOUND);
+    assert_eq!(gone.body, never.body);
+}
+
+#[tokio::test]
+async fn an_expired_link_needs_a_code_of_its_creator() {
+    let panel = Panel::start_with(SHARING).await;
+    let admin = panel.first_admin().await;
+    let other = panel.invite(&admin, "other-admin@shop.test", "admin").await;
+    // Directly in the store, because a code can only be used once.
+    let token = "rws_test";
+    let share = crate::store::StoredShare {
+        id: "test".into(),
+        hash: super::hash(token)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect(),
+        creator: panel.id_of(&admin, &other.email).await,
+        addresses: "hidden".into(),
+        hours: 5,
+        expires: crate::store::now() + 60_000,
+        ..Default::default()
+    };
+    panel
+        .manager
+        .store()
+        .unwrap()
+        .add_share(&share)
+        .await
+        .unwrap();
+    let claimed = panel
+        .post("/share/claim", "", json!({ "token": token }))
+        .await;
+    let device = claimed.cookie.unwrap();
+    let renew = async |cookie: &str, code: String| {
+        let body = json!({ "token": token, "code": code });
+        panel.post("/share/renew", cookie, body).await.status
+    };
+    let unused = |person: &Person| code(&person.secret, person.enrolled + 30);
+    let refused = StatusCode::UNPROCESSABLE_ENTITY;
+    assert_eq!(renew(&device, unused(&other)).await, refused, "still works");
+    panel.expire_shares().await;
+    panel.visit();
+    let body = json!({ "token": token });
+    let expired = panel
+        .post("/share/traffic", &device, body.clone())
+        .await
+        .body;
+    assert_eq!(
+        (&expired["state"], &expired["traffic"]),
+        (&json!("expired"), &json!(null))
+    );
+    assert_eq!(renew("", unused(&other)).await, StatusCode::FORBIDDEN);
+    // Not of any admin, but of the one who made it.
+    assert_eq!(renew(&device, unused(&admin)).await, refused);
+    assert_eq!(renew(&device, unused(&other)).await, StatusCode::OK);
+    let active = panel
+        .post("/share/traffic", &device, body.clone())
+        .await
+        .body;
+    assert_eq!(active["state"], "active");
+    assert_eq!(active["traffic"]["requests"][0]["client"], json!(null));
+    let left = active["expires"].as_i64().unwrap() - crate::store::now();
+    assert!((4 * 3_600_000..=5 * 3_600_000).contains(&left), "{left}");
+
+    panel.expire_shares().await;
+    assert_eq!(renew(&device, unused(&other)).await, refused, "used before");
+    for _ in 0..4 {
+        assert_eq!(renew(&device, "000000".into()).await, refused);
+    }
+    assert_eq!(
+        renew(&device, "000000".into()).await,
+        StatusCode::TOO_MANY_REQUESTS
+    );
+    // Guessing there does not keep the admin from signing in.
+    let login = panel.login(&other.email, PASSWORD).await;
+    assert_eq!(login.status, StatusCode::OK);
+
+    // Without its creator, a link stops.
+    let path = format!("/users/{}/disable", panel.id_of(&admin, &other.email).await);
+    panel.post(&path, &admin.cookie, json!(null)).await;
+    let gone = panel.post("/share/traffic", &device, body).await;
+    assert_eq!(gone.status, StatusCode::NOT_FOUND);
+    let list = panel.get("/shares", &admin.cookie).await.body;
+    assert_eq!(list["shares"][0]["state"], "stopped");
 }
