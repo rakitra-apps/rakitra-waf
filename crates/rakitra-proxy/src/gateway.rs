@@ -258,6 +258,8 @@ pub struct Context {
     inspection: Duration,
     pub(crate) found: bool,
     refused: bool,
+    /// What was found, for whoever watches the traffic.
+    event: Option<Event>,
     /// Ids of what besides the rules was found: rate limits, login protection and bot checks.
     over_limit: Vec<String>,
     /// Seconds to wait, when one of them refuses the request.
@@ -279,6 +281,29 @@ pub struct Context {
     /// Dynamic protection applies to this address.
     dynamic: bool,
     rewrite: Option<(Rewrite, BytesMut)>,
+}
+
+#[derive(Default)]
+struct Event {
+    id: String,
+    rules: Vec<String>,
+    score: u32,
+}
+
+impl Event {
+    /// A request and its answer can both have one. The one that refused it says more.
+    fn add(&mut self, id: &str, result: &Result<Verdict, EngineError>, decision: &Decision) {
+        if self.id.is_empty() || matches!(decision, Decision::Reject(_)) {
+            id.clone_into(&mut self.id);
+        }
+        let Ok(verdict) = result else { return };
+        self.score = self.score.max(verdict.score);
+        for hit in &verdict.hits {
+            if !self.rules.contains(&hit.rule_id) {
+                self.rules.push(hit.rule_id.clone());
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -1082,6 +1107,8 @@ impl Gateway {
                 Error::because(ErrorType::InternalError, "random source", error)
             })?;
             log_event(session, ctx, &id, result, decision);
+            let event = ctx.event.get_or_insert_default();
+            event.add(&id, result, decision);
             Some(id)
         };
         if let Some(app) = ctx.app() {
@@ -1219,6 +1246,7 @@ impl ProxyHttp for Gateway {
             inspection: Duration::ZERO,
             found: false,
             refused: false,
+            event: None,
             over_limit: Vec::new(),
             retry_after: None,
             attempts: Vec::new(),
@@ -1661,11 +1689,17 @@ impl ProxyHttp for Gateway {
                 let value = header.headers.get(name);
                 value.map_or(&[][..], http::HeaderValue::as_bytes)
             };
+            let event = ctx.event.as_ref();
             self.observer.finish(&Finished {
                 app: &app.config.name,
                 status,
                 refused: ctx.refused,
                 found: ctx.found,
+                method: header.method.as_str(),
+                event: event.map(|event| event.id.as_str()),
+                rules: event.map_or(&[], |event| &event.rules),
+                score: event.map_or(0, |event| event.score),
+                threshold: app.policy.threshold,
                 inspection: ctx.inspection,
                 total: (!ctx.websocket).then_some(elapsed),
                 visitor: crate::observer::Visitor {

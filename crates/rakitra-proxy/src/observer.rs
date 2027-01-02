@@ -29,6 +29,14 @@ pub struct Finished<'a> {
     pub refused: bool,
     /// Something was found in the request or the response.
     pub found: bool,
+    pub method: &'a str,
+    /// The id of the event, when something was found.
+    pub event: Option<&'a str>,
+    /// Ids of what matched.
+    pub rules: &'a [String],
+    pub score: u32,
+    /// The score from which requests are refused.
+    pub threshold: u32,
     /// What the inspection added to the time.
     pub inspection: Duration,
     /// From the request to the end of the answer. Absent for WebSocket, which has no such end.

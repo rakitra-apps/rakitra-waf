@@ -146,6 +146,12 @@ fn page(path: &[u8]) -> Option<String> {
     (path.len() <= LONGEST && !part).then(|| place(path))
 }
 
+/// Browser and operating system.
+pub(crate) fn describe_agent(agent: &[u8]) -> (&'static str, &'static str) {
+    let agent = String::from_utf8_lossy(&agent[..agent.len().min(512)]).to_ascii_lowercase();
+    (browser(&agent), system(&agent))
+}
+
 /// `agent` is in lower case. Browsers name the ones they are compatible with too, so the order
 /// matters.
 fn browser(agent: &str) -> &'static str {
@@ -584,6 +590,11 @@ mod tests {
                 status: Some(200),
                 refused: false,
                 found: false,
+                method: "GET",
+                event: None,
+                rules: &[],
+                score: 0,
+                threshold: 5,
                 inspection: Duration::ZERO,
                 total: None,
                 visitor: Visitor {
