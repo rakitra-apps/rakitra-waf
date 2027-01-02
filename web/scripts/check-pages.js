@@ -56,6 +56,7 @@ async function prepare() {
 proxy: {listen: ['127.0.0.1:${proxy}']}
 admin: {socket: '${socket}', listen: '127.0.0.1:${panel}'}
 storage: {path: '${folder}/data/waf.db'}
+live_traffic: {enabled: true, sharing: true}
 apps:
 - {name: shop, domains: [shop.test], upstreams: ['127.0.0.1:${upstream.address().port}'], mode: block}
 - {name: blog, domains: [blog.test], upstreams: ['127.0.0.1:${upstream.address().port}'], mode: detect}
@@ -100,14 +101,14 @@ const freePort = () =>
     });
   });
 
-/** The code that an authenticator app shows now. */
-function code(secret) {
+/** The code that an authenticator app shows now, or so many periods later. */
+function code(secret, later = 0) {
   const bits = [...secret]
     .map((letter) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(letter).toString(2).padStart(5, '0'))
     .join('');
   const key = Buffer.from(bits.match(/.{8}/g).map((byte) => parseInt(byte, 2)));
   const time = Buffer.alloc(8);
-  time.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  time.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + later));
   const hash = createHmac('sha1', key).update(time).digest();
   const number = hash.readUInt32BE(hash[19] & 15) & 0x7fffffff;
   return String(number % 1000000).padStart(6, '0');
@@ -339,7 +340,7 @@ async function openView(debug, panel, view) {
     await until(`${path} is loaded`, () =>
       run(
         (path) =>
-          location.pathname === path &&
+          location.pathname + location.hash === path &&
           document.readyState === 'complete' &&
           document.querySelector('main h1, main h2, main form, #content *') &&
           !document.querySelector('[role=status]')?.textContent.includes('Loading'),
@@ -449,7 +450,7 @@ async function main() {
   const ask = (path, body) =>
     tabs[0].run(
       async (path, body) => {
-        const answer = await fetch(`/api/v1/auth/${path}`, {
+        const answer = await fetch(`/api/v1/${path}`, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body),
@@ -461,8 +462,8 @@ async function main() {
       body,
     );
   const password = randomBytes(18).toString('hex');
-  const { secret } = await ask('enroll', { token, name: 'Ana', email: 'ana@shop.test', password });
-  await ask('confirm', { token, code: code(secret) });
+  const { secret } = await ask('auth/enroll', { token, name: 'Ana', email: 'ana@shop.test', password });
+  await ask('auth/confirm', { token, code: code(secret) });
 
   const pages = pagesOfTheMenu(incidents[0].id);
   await all(async (tab, view) => {
@@ -472,9 +473,15 @@ async function main() {
   // The tabs share what the browser remembers, so one after the other.
   for (const tab of tabs) await tab.checkTheme();
 
+  // Someone with a link, before and after this browser uses it.
+  const share = await ask('shares', { hours: 1, code: code(secret, 1) });
   await tabs[0].send('Network.clearBrowserCookies');
+  await all((tab) => tab.checkPages([share.path]));
+  await ask('share/claim', { token: share.path.split('#')[1] });
+  await all((tab) => tab.checkPages([share.path, '/live#wrong']));
+
   await all((tab) => tab.checkPages(['/login']));
-  console.log(`${pages.length + 2} pages in ${views.length} views`);
+  console.log(`${pages.length + 5} pages in ${views.length} views`);
 }
 
 try {

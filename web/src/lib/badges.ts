@@ -17,6 +17,7 @@ export const badges = {
   blocked: { symbol: '⊘', text: t('Blocked'), color: bad },
   flagged: { symbol: '⚑', text: t('Flagged'), color: attention },
   active: { symbol: '●', text: t('Active'), color: good },
+  stopped: { symbol: '✕', text: t('Stopped'), color: bad },
   reset: { symbol: '◐', text: t('Waiting for new password'), color: attention },
   disabled: { symbol: '○', text: t('Disabled'), color: neutral },
   expired: { symbol: '○', text: t('Expired'), color: neutral },

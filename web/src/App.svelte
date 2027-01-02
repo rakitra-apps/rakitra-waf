@@ -7,12 +7,24 @@
   import { session } from '$lib/session.svelte';
   import { t } from '$lib/i18n';
 
-  onMount(session.load);
+  // Someone with a link has no account.
+  const shared = router.path === '/live';
+  onMount(() => {
+    if (!shared) void session.load();
+  });
   // Invitations also lead to /setup, when there already are other accounts.
   const settingUp = $derived(session.state === 'setup' || router.path === '/setup');
 </script>
 
-{#if session.state === 'loading'}
+{#if shared}
+  {#await import('./pages/live.svelte')}
+    <p role="status" class="p-8 text-muted-foreground">{t('Loading…')}</p>
+  {:then { default: Page }}
+    <Page />
+  {:catch}
+    <p role="alert" class="p-8">{t('The page failed to load. Reload your browser.')}</p>
+  {/await}
+{:else if session.state === 'loading'}
   <p role="status" class="p-8 text-muted-foreground">{t('Loading…')}</p>
 {:else if session.state === 'failed'}
   <main class="mx-auto max-w-md space-y-4 p-8">

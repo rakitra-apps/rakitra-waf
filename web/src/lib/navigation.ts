@@ -3,6 +3,7 @@ import Activity from "@lucide/svelte/icons/activity";
 import AppWindow from "@lucide/svelte/icons/app-window";
 import Globe from "@lucide/svelte/icons/globe";
 import House from "@lucide/svelte/icons/house";
+import Radio from "@lucide/svelte/icons/radio";
 import Server from "@lucide/svelte/icons/server";
 import Settings from "@lucide/svelte/icons/settings";
 import Shield from "@lucide/svelte/icons/shield";
@@ -29,6 +30,8 @@ type Section = {
   pages: Page[];
   /** Shows one item of the list, below this path. */
   detail?: Page;
+  /** Only in the menu while this has been turned on. */
+  optional?: "live_traffic";
 };
 
 export const navigation: Section[] = [
@@ -41,6 +44,20 @@ export const navigation: Section[] = [
         path: "/",
         label: t('Home'),
         load: () => import("../pages/home.svelte"),
+      },
+    ],
+  },
+  {
+    path: "/traffic",
+    label: t('Live traffic'),
+    icon: Radio,
+    optional: "live_traffic",
+    pages: [
+      {
+        path: "/traffic",
+        label: t('Live traffic'),
+        scope: "events:read",
+        load: () => import("../pages/traffic.svelte"),
       },
     ],
   },

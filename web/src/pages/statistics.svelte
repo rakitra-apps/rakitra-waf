@@ -16,6 +16,7 @@
   import { download, formatNumber } from '$lib/format';
   import { Live } from '$lib/live.svelte';
   import { Resource } from '$lib/resource.svelte';
+  import { session } from '$lib/session.svelte';
   import { router } from '$lib/router.svelte';
   import { categoryNames, countryName, eventsPath, periods, toCsv } from '$lib/statistics';
   import { t } from '$lib/i18n';
@@ -31,6 +32,9 @@
   let realtime = $state(false);
   const live = new Live();
 
+  const requests = session.can('config:write')
+    ? new Resource(() => ask(api.GET('/api/v1/traffic/settings')))
+    : undefined;
   const apps = new Resource(() => ask(api.GET('/api/v1/apps')));
   const statistics = new Resource(() => {
     const range =
@@ -107,6 +111,12 @@
   <div class="flex min-h-10 items-center"><Check label={t('Real-time')} bind:checked={realtime} /></div>
 </div>
 <div class="space-y-4">
+  {#if requests?.data && !requests.data.enabled}
+    <p class="text-muted-foreground">
+      {t('You can also watch each request while it happens.')}
+      <a href="/settings/data" class="link" onclick={router.follow}>{t('Turn on live traffic')}</a>
+    </p>
+  {/if}
   {#if realtime}
     <Card>
       <div class="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">

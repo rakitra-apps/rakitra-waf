@@ -17,6 +17,7 @@
   /** Someone may not be able to open the first page of a menu, or any of them. */
   const sections = $derived(
     navigation.flatMap((section) => {
+      if (section.optional && !session.me?.[section.optional]) return [];
       const first = section.pages.find((page) => !page.scope || session.can(page.scope));
       return first ? [{ section, path: first.path }] : [];
     }),
