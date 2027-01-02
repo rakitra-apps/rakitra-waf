@@ -341,6 +341,7 @@ fn general(config: &Config, problems: &mut Vec<String>) {
     config.integrations().problems(problems);
     config.dns.problems(problems);
     config.advisor.problems(problems);
+    config.live_traffic.problems(problems);
     if let Some(acme) = &config.acme {
         if !acme.accept_terms {
             problems.push(

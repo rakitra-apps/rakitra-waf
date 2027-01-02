@@ -16,6 +16,7 @@ use crate::config::{
 };
 use crate::dns::DnsConfig;
 use crate::integrations::{Integrations, MetricsConfig, NotificationsConfig, telegram_api};
+use crate::live::LiveTrafficConfig;
 
 /// Longest list that is written on one line.
 const LINE: usize = 80;
@@ -196,6 +197,32 @@ pub fn edit_backup(yaml: &str, new: &BackupConfig) -> Result<String, ConfigError
     };
     let defaults = json!({ "backup": value(&BackupConfig::default())? });
     let (before, after) = (settings(&old.backup)?, settings(new)?);
+    let mut edits = Vec::new();
+    let text = parse(yaml)
+        .filter(|root| change(yaml, root, &before, &after, &defaults, &mut edits))
+        .and_then(|_| replace(yaml, edits));
+    checked(text.ok_or(ConfigError::Edit)?, &wanted)
+}
+
+/// Changes whether requests are shown while they happen, and to whom.
+pub fn edit_live_traffic(yaml: &str, new: &LiveTrafficConfig) -> Result<String, ConfigError> {
+    let old = Config::parse(yaml)?;
+    let wanted = Config {
+        live_traffic: *new,
+        ..old.clone()
+    }
+    .check()?;
+    let settings = |live: &LiveTrafficConfig| {
+        // As if it was not there, when it says nothing.
+        let live = if *live == LiveTrafficConfig::default() {
+            Value::Null
+        } else {
+            value(live)?
+        };
+        Ok::<_, ConfigError>(json!({ "live_traffic": live }))
+    };
+    let defaults = json!({ "live_traffic": value(&LiveTrafficConfig::default())? });
+    let (before, after) = (settings(&old.live_traffic)?, settings(new)?);
     let mut edits = Vec::new();
     let text = parse(yaml)
         .filter(|root| change(yaml, root, &before, &after, &defaults, &mut edits))

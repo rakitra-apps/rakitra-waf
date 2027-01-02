@@ -22,6 +22,7 @@ use crate::custom::{ConditionConfig, parse_network};
 use crate::day::Day;
 use crate::dns::DnsConfig;
 use crate::integrations::{Integrations, MetricsConfig, NotificationsConfig, SyslogConfig};
+use crate::live::LiveTrafficConfig;
 use crate::standard::{
     ClusterConfig, ClusterRole, EbpfConfig, KubernetesConfig, PluginConfig, SharedConfig,
 };
@@ -48,6 +49,8 @@ pub struct Config {
     #[serde(default)]
     pub notifications: NotificationsConfig,
     pub syslog: Option<SyslogConfig>,
+    #[serde(default)]
+    pub live_traffic: LiveTrafficConfig,
     #[serde(default)]
     pub backup: BackupConfig,
     #[serde(default)]

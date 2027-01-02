@@ -14,6 +14,7 @@ mod day;
 mod dns;
 mod edit;
 mod integrations;
+mod live;
 mod profile;
 mod standard;
 mod technology;
@@ -46,12 +47,13 @@ pub use day::Day;
 pub use dns::{DnsConfig, DnsKind, DnsProviderConfig};
 pub use edit::{
     app_text, edit_acme, edit_advisor, edit_app, edit_backup, edit_data, edit_dns, edit_geoip,
-    edit_integrations, edit_remote, edit_rule, edit_vpn, rule_text,
+    edit_integrations, edit_live_traffic, edit_remote, edit_rule, edit_vpn, rule_text,
 };
 pub use integrations::{
     AddressConfig, Integrations, MetricsConfig, NotificationsConfig, SyslogConfig, SyslogFormat,
     SyslogProtocol, TelegramConfig, telegram_api,
 };
+pub use live::LiveTrafficConfig;
 pub use profile::Profile;
 pub use rakitra_seclang::Note as RuleNote;
 pub use standard::{
