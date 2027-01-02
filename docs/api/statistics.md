@@ -327,4 +327,4 @@ Errors: `401` without a valid token or session, `403` without the permission.
 
 ---
 
-Previous: [API: false positives and exceptions](exceptions.md) · Next: [API: replay and readiness](replay-and-readiness.md)
+Previous: [API: false positives and exceptions](exceptions.md) · Next: [API: live traffic](live-traffic.md)

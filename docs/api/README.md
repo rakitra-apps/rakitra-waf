@@ -90,6 +90,7 @@ Every operation names the permission it needs. A user gets permissions from thei
 | `backup:write` | admin | Make, download, and restore backups |
 | `update:write` | admin | Look for and prepare updates |
 | `accounts:write` | admin | Manage users and tokens. A token can never have it |
+| `traffic:share` | admin | Make and withdraw links to the live traffic. A token can never have it |
 
 When a token is limited to some applications, it only sees those. Operations that concern the whole server are refused for it.
 
@@ -164,6 +165,7 @@ The same file is in the repository: [web/openapi.json](../../web/openapi.json).
 - [Incidents](incidents.md)
 - [False positives and exceptions](exceptions.md)
 - [Statistics and metrics](statistics.md)
+- [Live traffic](live-traffic.md)
 - [Replay and readiness](replay-and-readiness.md)
 - [API schemas](api-schema.md)
 - [AI Advisor and AI chat](advisor-and-chat.md)

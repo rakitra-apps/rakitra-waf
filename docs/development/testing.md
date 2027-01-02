@@ -112,6 +112,8 @@ tests/load.sh <image of rakitra-waf>     # delay and memory at 1,000 requests pe
 
 Inspecting a small GET request took 9.1 µs on average (p99 12.7 µs) on an Apple Silicon Mac on December 30, 2026. The target is below 0.5 ms. A JSON body of 10 KB took 0.32 ms.
 
+[Live traffic](../tutorial/web/live-traffic.md#what-it-costs) was compared with the version before it on January 2, 2027, in 14 rounds under full load and 20 rounds under light load. Turned on, without anyone watching, full load gave 0.5% fewer requests per second (±1.4%), and the CPU time per request did not grow. Under light load, 99 of 100 requests took 0.142 ms in place of 0.141 ms. Under full load that number varied by 10% from round to round, so it says nothing there.
+
 ## OWASP CRS
 
 Download a [release of the OWASP Core Rule Set](https://github.com/coreruleset/coreruleset/releases), unpack it, and give the folder:

@@ -137,6 +137,25 @@ storage:
 
 A higher `sample_percent` makes replay and readiness more certain and needs more disk space. On a site with few visitors, `100` is fine.
 
+## live_traffic
+
+Adds the page Live traffic to the web panel, which shows each request while it happens. Off until you turn it on. See [Live traffic](../tutorial/web/live-traffic.md).
+
+```yaml
+live_traffic:
+  enabled: true
+  sharing: true
+  max_links: 1
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | Whether the last requests are kept in memory and shown. Turning it off forgets them and stops all links |
+| `sharing` | `false` | Whether an admin can make links for people without an account. Turning it off stops the links that exist. Needs `enabled` |
+| `max_links` | `1` | Links that can exist at the same time, 1 to 50. Expired ones count too, until an admin withdraws them. A lower number does not stop links that exist |
+
+Versions before this one refuse a file with `live_traffic`. Remove the section before you go back to one.
+
 ## acme
 
 Certificates from Let's Encrypt or another issuer with the ACME protocol. An application uses it with [`tls.acme: true`](apps.md#https).

@@ -15,6 +15,7 @@ Read [Getting started](getting-started.md) first. It explains how to open the pa
 | See a whole attack, and send a report | [Incidents](incidents.md) | Activity, Incidents |
 | Let a normal request through | [False positives and exceptions](false-positives-and-exceptions.md) | Activity, Blocked by mistake? |
 | See numbers and trends | [Statistics](statistics.md) | Activity, Statistics |
+| Watch each request, hear an alarm, and share it | [Live traffic](live-traffic.md) | Live traffic, when it is turned on |
 | Ask a language model | [AI Advisor and AI chat](ai-advisor-and-chat.md) | AI chat, and Settings, AI Advisor |
 | Add or test a rule | [Rules](rules.md) | Protection, Rules |
 | Refuse or allow an IP or country | [IPs and countries](ips-and-countries.md) | Protection, IPs and countries |

@@ -181,4 +181,4 @@ Errors: `401` without a valid token or session, `403` without the permission.
 
 ---
 
-Previous: [API: statistics and metrics](statistics.md) · Next: [API: API schemas](api-schema.md)
+Previous: [API: live traffic](live-traffic.md) · Next: [API: API schemas](api-schema.md)

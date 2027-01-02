@@ -73,6 +73,7 @@ The menu on the left has the sections, and the tabs at the top of a page belong 
 | Section | Pages |
 |---|---|
 | Home | How everything is going |
+| Live traffic | [Each request while it happens](live-traffic.md). Only when an admin turned it on |
 | AI chat | [Ask in your own words](ai-advisor-and-chat.md#ai-chat) |
 | Applications | [Your websites and APIs](applications.md) |
 | Activity | [Events](events.md), [Incidents](incidents.md), [Blocked by mistake?](false-positives-and-exceptions.md), [Exceptions](false-positives-and-exceptions.md#exceptions), [Statistics](statistics.md) |

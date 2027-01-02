@@ -71,4 +71,4 @@ If the examples are real visitors, blocking them would be a mistake. Make an [ex
 
 ---
 
-Previous: [Statistics in the web panel](statistics.md) · Next: [AI Advisor and AI chat in the web panel](ai-advisor-and-chat.md)
+Previous: [Live traffic](live-traffic.md) · Next: [AI Advisor and AI chat in the web panel](ai-advisor-and-chat.md)

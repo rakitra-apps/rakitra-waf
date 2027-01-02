@@ -113,6 +113,30 @@ $ rakitra-waf stats --live --json
 {"time":1798566134000,"requests":9,"blocked":0,"flagged":0}
 ```
 
+## share
+
+Makes a link with which someone without an account can watch the live traffic in a browser. First an admin has to [turn it on](../web/live-traffic.md#turn-it-on). The command asks for the 6-digit code of your authenticator app:
+
+```console
+$ rakitra-waf share --for 3d --as alex@example.com
+6-digit code: 492817
+Save this link now, it will not be shown again:
+
+  https://waf.example.com/live#rws_...
+
+It works until 2027-01-05 09:00, on the first device that uses it.
+```
+
+| Option | Meaning |
+|---|---|
+| `--for` | How long it works, such as `12h` or `7d`. 24 hours when you leave it out, 7 days at most |
+| `--addresses` | How IP addresses of visitors are shown: `hidden`, `masked` (`203.0.113.x`, the default), or `full` |
+| `--app` | Only this application. You can repeat it |
+| `--as` | The admin whose code it is. Only needed on the server itself |
+| `--code` | The code, for when you cannot be asked |
+
+Everything else about links is in the web panel: [see, release, and withdraw them](../web/live-traffic.md#manage-links).
+
 ## Numbers for a monitoring system
 
 [Metrics](notifications-metrics-and-syslog.md#metrics-status) gives the same numbers to Prometheus.

@@ -36,6 +36,10 @@ Example: your shop asks for a national ID and a date of birth, and you want to k
 
 New names count from now on. What was stored before stays as it is until it is deleted by itself.
 
+## Live traffic
+
+Adds a page that shows each request while it happens, and lets admins share it. Off until you turn it on. See [Live traffic](live-traffic.md).
+
 ---
 
 Previous: [DNS in the web panel](dns.md) · Next: [Backup and restore in the web panel](backup-and-restore.md)

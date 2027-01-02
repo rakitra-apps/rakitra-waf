@@ -49,4 +49,4 @@ Select a line in a list to see its events. A rule with many reported mistakes ma
 
 ---
 
-Previous: [False positives and exceptions in the web panel](false-positives-and-exceptions.md) · Next: [Replay and readiness in the web panel](replay-and-readiness.md)
+Previous: [False positives and exceptions in the web panel](false-positives-and-exceptions.md) · Next: [Live traffic](live-traffic.md)

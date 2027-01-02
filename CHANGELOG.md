@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and versions
 
 ## [Unreleased]
 
+### Added
+
+- Live traffic, a page of its own in the web panel ([how](docs/tutorial/web/live-traffic.md)): a world map and a list of each request while it happens, with its result, country, address, and kind of attack. Optional sounds, and a warning with an alarm for dangerous attacks, with conditions that you choose. Off until an admin turns on `live_traffic`.
+- Links with which someone without an account can watch the live traffic. Only admins can make them, with a code from their authenticator app. A link works for 7 days at most and on one device, and IP addresses can be hidden or shortened. Make one in the web panel, in the TUI, or with `rakitra-waf share`.
+- Older versions refuse a configuration with `live_traffic`. Remove it before you go back to one.
+
 ## [1.3.0] - 2027-01-01
 
 Manage DNS at eleven providers, get certificates through DNS, and open the web panel in a VPN without a domain or with your own certificate.

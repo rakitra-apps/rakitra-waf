@@ -34,6 +34,7 @@ An example with every setting and a comment for each is in [examples/rakitra-waf
 | `feeds` | Threat feeds and virtual patches | [Rules](rules.md#feeds) |
 | `metrics` | Endpoint for Prometheus | [Integrations](integrations.md#metrics) |
 | `notifications` | Telegram, Discord, and webhook | [Integrations](integrations.md#notifications) |
+| `live_traffic` | Requests in the web panel while they happen, and links to share them | [Server](server.md#live_traffic) |
 | `syslog` | Events for a SIEM | [Integrations](integrations.md#syslog) |
 | `advisor` | AI Advisor and AI chat | [Integrations](integrations.md#ai-advisor) |
 | `cluster` | Several servers | [Cluster](cluster.md) |

@@ -26,7 +26,7 @@ How much traffic there is, who attacks, and how fast requests are handled. Press
    Upload                                                              1 █            1 blocked
    Webshell                                                            1 █            1 blocked
 
- [←→] show  [p] period  [d] dates  [a] application  [l] live  [Enter] events  [x] CSV  [X] JSON  [?] help
+ [←→] show  [p] period  [d] dates  [a] application  [l] live  [s] share  [Enter] events  [x] CSV  [X] JSON  [?] help
 ```
 
 ## The numbers
@@ -80,7 +80,7 @@ How much traffic there is, who attacks, and how fast requests are handled. Press
    192.0.2.32                                                  1 █
    192.0.2.33                                                  1 █
 
- [←→] show  [p] period  [d] dates  [a] application  [l] live  [Enter] events  [x] CSV  [?] help
+ [←→] show  [p] period  [d] dates  [a] application  [l] live  [s] share  [Enter] events  [x] CSV  [?] help
 ```
 
 ## Keys
@@ -92,6 +92,7 @@ How much traffic there is, who attacks, and how fast requests are handled. Press
 | `d` | [Chooses dates](#choose-dates) |
 | `a` | Goes to the next application, and at the end back to all |
 | `l` | [Shows live traffic](#watch-live-traffic), and stops it |
+| `s` | [Makes a link](#share-the-live-traffic) to the live traffic |
 | Enter | Shows the events behind the selected line |
 | `r` | In the list Rules: opens the selected rule |
 | `x` | Exports the numbers over time as CSV |
@@ -129,8 +130,19 @@ Press `l`. A line shows the requests of each second, and the number on the right
  ● Live ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁█▁▁▁▁▁▁▁▁▁▁▁▁▁ 0/s
 
  ...
- [←→] show  [p] period  [d] dates  [a] application  [l] live  [Enter] events  [x] CSV  [?] help
+ [←→] show  [p] period  [d] dates  [a] application  [l] live  [s] share  [Enter] events  [x] CSV  [?] help
 ```
+
+## Share the live traffic
+
+`s` makes a link with which someone without an account can watch the requests in a browser. First an admin has to [turn it on](../web/live-traffic.md#turn-it-on) in the web panel or the configuration file.
+
+1. Press `s`.
+2. Fill in how long the link works, how IP addresses are shown, and for which applications.
+3. On the server itself, also type your email. Then type the code from your authenticator app and press Enter.
+4. Confirm. The link is shown once, and works on the first device that uses it.
+
+Everything else about links is in the web panel: [see, release, and withdraw them](../web/live-traffic.md#manage-links).
 
 ## Export
 

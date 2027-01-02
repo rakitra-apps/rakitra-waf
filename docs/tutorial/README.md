@@ -64,6 +64,8 @@ Every row leads to the same task in all three interfaces.
 | Let a request through | [`exception add`](cli/false-positives-and-exceptions.md#exception-add) | [Let through](tui/false-positives-and-exceptions.md#let-a-request-through) | [Let through](web/false-positives-and-exceptions.md#let-a-request-through) |
 | Make an exception without an event | [`exception add`](cli/false-positives-and-exceptions.md#exception-add) | [Without an event](tui/false-positives-and-exceptions.md#make-an-exception-without-an-event) | Not in the panel |
 | See numbers and trends | [`stats`](cli/statistics.md#stats) | [Statistics](tui/statistics.md) | [Statistics](web/statistics.md) |
+| Watch each request while it happens | Not in the CLI | Not in the TUI | [Live traffic](web/live-traffic.md) |
+| Make a link to the live traffic | [`share`](cli/statistics.md#share) | [Share](tui/statistics.md#share-the-live-traffic) | [Share](web/live-traffic.md#share-it) |
 | Ask the AI Advisor | [`advisor`](cli/ai-advisor-and-chat.md) | [Ask](tui/ai-advisor-and-chat.md#ask-about-an-event) | [Ask](web/ai-advisor-and-chat.md#ask-about-an-event) |
 | Use the AI chat | [`chat ask`](cli/ai-advisor-and-chat.md#chat-ask) | [AI chat](tui/ai-advisor-and-chat.md#ai-chat) | [AI chat](web/ai-advisor-and-chat.md#ai-chat) |
 
