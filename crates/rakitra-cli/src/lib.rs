@@ -17,6 +17,7 @@ mod manage;
 mod panel;
 mod protocols;
 mod rules;
+mod share;
 mod statistics;
 mod update;
 
@@ -145,6 +146,8 @@ pub enum Command {
     },
     /// See request counts, attacks, and latency over time
     Stats(StatisticsArgs),
+    /// Make a link with which someone without an account can watch the live traffic
+    Share(share::ShareArgs),
     /// Review requests that may have been blocked by mistake
     FalsePositive {
         #[command(subcommand)]
@@ -300,6 +303,7 @@ pub fn execute(command: &Command) -> Result<bool> {
         Command::Chat { command } => chat::execute(command),
         Command::Incident { command } => incidents::execute(command),
         Command::Stats(arguments) => statistics::statistics(arguments),
+        Command::Share(arguments) => share::share(arguments),
         Command::FalsePositive { command } => manage::false_positives(command),
         Command::Exception { command } => manage::exceptions(command),
         Command::Replay(arguments) => manage::replay(arguments),
