@@ -31,7 +31,7 @@ const APPS_HINT: &str = "Names, separated by commas. Empty means all, also those
                          later. An admin always has all.";
 
 /// The applications in a sentence.
-fn for_apps(apps: &[String]) -> String {
+pub fn for_apps(apps: &[String]) -> String {
     match apps {
         [] => "all applications".into(),
         some => some.join(", "),

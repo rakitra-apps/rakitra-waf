@@ -7,19 +7,23 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crossterm::event::{KeyCode, KeyEvent};
-use rakitra_client::text::{day_bounds, spark};
-use rakitra_client::{Client, EventQuery, Pulse, Statistics, StatisticsQuery};
+use rakitra_client::text::{day_bounds, hours, spark};
+use rakitra_client::{
+    Client, EventQuery, NewShare, Pulse, ShareAddresses, Statistics, StatisticsQuery, Target,
+};
 use rakitra_rules::Day;
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::text::{Line, Span};
 use tokio::task::AbortHandle;
 
+use super::accounts::for_apps;
 use super::events::Events;
 use super::home::{draw_charts, draw_totals};
 use super::rules::RuleView;
 use super::{PERIODS, category, export, tab_line};
 use crate::form::{Form, FormWindow};
+use crate::review::Review;
 use crate::theme::{Theme, Tone};
 use crate::ui::{Cx, Keys, List, Screen, Slot, bar, number, span, time};
 use crate::words::Titles;
@@ -106,6 +110,61 @@ fn range_form(range: &Rc<RefCell<Option<Range>>>) -> FormWindow {
         }
         *range.borrow_mut() = Some(Range { from, to });
         cx.close();
+        Ok(())
+    })
+}
+
+/// A link to the live traffic. Only the panel shows that traffic and manages the links.
+fn share_form(cx: &Cx, app: Option<&str>) -> FormWindow {
+    const EMAIL: &str = "Your email";
+    // Nobody is signed in on the server itself.
+    let local = matches!(*cx.target, Target::Local(_));
+    let mut form = Form::default()
+        .text("Works for", "E.g. 24h. At most 7d.", "24h")
+        .choice(
+            "IP addresses",
+            "Whoever has the link sees them like this.",
+            [
+                ("hidden", "Hidden"),
+                ("masked", "Shortened, e.g. 203.0.113.x"),
+                ("full", "Full"),
+            ],
+            "masked",
+        )
+        .text(
+            "Applications",
+            "Separate with commas. Empty means all.",
+            app.unwrap_or_default(),
+        );
+    if local {
+        form = form.text(EMAIL, "Of an admin, whose authenticator app you use.", "");
+    }
+    let form = form.text("6-digit code", "From the authenticator app.", "");
+    FormWindow::new("Share the live traffic", form, move |form, cx| {
+        let new = NewShare {
+            apps: form.list("Applications"),
+            addresses: match form.get("IP addresses") {
+                "hidden" => ShareAddresses::Hidden,
+                "full" => ShareAddresses::Full,
+                _ => ShareAddresses::Masked,
+            },
+            hours: hours(form.get("Works for"))?,
+            code: form.needs("6-digit code")?,
+            email: if local {
+                Some(form.needs(EMAIL)?)
+            } else {
+                None
+            },
+        };
+        let about = format!(
+            "Someone without an account can watch the requests to {} for {} hours, on one device. \
+             The link is shown once.",
+            for_apps(&new.apps),
+            new.hours
+        );
+        cx.push(Review::act("Create link", "", about, async move |client| {
+            client.add_share(&new).await
+        }));
         Ok(())
     })
 }
@@ -303,12 +362,13 @@ impl Screen for Numbers {
             ("d", "dates"),
             ("a", "application"),
             ("l", "live"),
+            ("s", "share"),
             ("Enter", "events"),
             ("x", "CSV"),
             ("X", "JSON"),
         ];
         if self.panel == PANELS.len() - 1 {
-            keys.insert(6, ("r", "open rule"));
+            keys.insert(7, ("r", "open rule"));
         }
         keys
     }
@@ -371,6 +431,7 @@ impl Screen for Numbers {
                     None => Some(Live::open(cx, self.app_name())),
                 };
             }
+            KeyCode::Char('s') => cx.push(share_form(cx, self.app_name().as_deref())),
             KeyCode::Char('x') => match &self.statistics.value {
                 Some(found) => export(cx, "rakitra-waf-statistics.csv", csv(found)),
                 None => return false,
@@ -482,5 +543,29 @@ impl Screen for Numbers {
         let empty = "No attacks in this period.";
         self.list
             .draw(frame, table, theme, &columns, rows.collect(), empty);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_link_needs_an_admin_and_a_code() {
+        let mut cx = Cx::nowhere();
+        let form = share_form(&cx, Some("shop"));
+        cx.push(form);
+        // Nothing is made without them.
+        cx.type_in(&[KeyCode::Enter]);
+        assert!(cx.effects.is_empty());
+        let form = share_form(&cx, None);
+        cx.push(form);
+        let typed = [
+            &[KeyCode::Tab; 3][..],
+            &[KeyCode::Char('a'), KeyCode::Tab],
+            &[KeyCode::Char('1'), KeyCode::Enter],
+        ];
+        cx.type_in(&typed.concat());
+        assert_eq!(cx.effects.len(), 1);
     }
 }

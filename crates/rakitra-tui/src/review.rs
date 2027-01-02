@@ -7,8 +7,9 @@ use std::rc::Rc;
 use crossterm::event::{KeyCode, KeyEvent};
 use rakitra_client::text::{date, describe_replay, localize, one_line};
 use rakitra_client::{
-    AccessPlan, BackupFile, Client, ClientError, CreatedToken, Done, Exception, ExceptionPlan,
-    Feeds, Invited, MetricsPlan, PendingRestore, Plan, Replay, Target, UpdateInfo, Updates,
+    AccessPlan, BackupFile, Client, ClientError, CreatedShare, CreatedToken, Done, Exception,
+    ExceptionPlan, Feeds, Invited, MetricsPlan, PendingRestore, Plan, Replay, Target, UpdateInfo,
+    Updates,
 };
 use ratatui::Frame;
 use ratatui::layout::Rect;
@@ -157,6 +158,28 @@ impl From<CreatedToken> for Outcome {
             ),
             secret: Some(created.token),
             message: "Token created.".into(),
+            ..Self::default()
+        }
+    }
+}
+
+impl From<CreatedShare> for Outcome {
+    fn from(created: CreatedShare) -> Self {
+        let address = created.urls.first().map_or("", String::as_str);
+        let place = if address.is_empty() {
+            "\n\nPut the address of the panel in front. It can only be opened on this server, so \
+             the link does not work for others yet. See Server, Remote access."
+        } else {
+            ""
+        };
+        Self {
+            text: format!(
+                "Save it now, this link will not be shown again. It works on the first device \
+                 that uses it.{place}\n\nWorks until {}.",
+                date(created.share.expires)
+            ),
+            secret: Some(format!("{address}{}", created.path)),
+            message: "Link created.".into(),
             ..Self::default()
         }
     }

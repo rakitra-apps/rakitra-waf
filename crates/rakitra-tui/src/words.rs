@@ -195,7 +195,7 @@ pub fn setting_of(rule: &str) -> Option<Setting> {
 }
 
 /// `(action, what someone did)`, for a sentence that starts with their name.
-const ACTIONS: [(&str, &str); 72] = [
+const ACTIONS: [(&str, &str); 78] = [
     ("login", "signed in"),
     ("logout", "signed out"),
     ("denied", "tried something that is not allowed"),
@@ -239,6 +239,15 @@ const ACTIONS: [(&str, &str); 72] = [
     ("schema.approve", "approved an API schema"),
     ("data.change", "changed what is kept"),
     ("metrics.change", "changed monitoring"),
+    ("live.change", "changed the live traffic"),
+    ("share.create", "made a link to the live traffic"),
+    ("share.open", "opened a link to the live traffic"),
+    ("share.renew", "renewed a link to the live traffic"),
+    (
+        "share.release",
+        "released the device of a link to the live traffic",
+    ),
+    ("share.revoke", "withdrew a link to the live traffic"),
     ("notifications.change", "changed the notifications"),
     ("syslog.change", "changed the log server"),
     (
@@ -287,7 +296,7 @@ pub fn did<'a>(action: &'a str, result: &str) -> &'a str {
 }
 
 /// The start of the actions, for the filter.
-pub const AREAS: [(&str, &str); 26] = [
+pub const AREAS: [(&str, &str); 28] = [
     ("", "Everything"),
     ("login", "Signing in"),
     ("denied", "Not allowed"),
@@ -309,6 +318,8 @@ pub const AREAS: [(&str, &str); 26] = [
     ("vpn-access.", "Panel in the VPN"),
     ("dns.", "DNS"),
     ("metrics.", "Monitoring"),
+    ("live.", "Live traffic"),
+    ("share.", "Links to the live traffic"),
     ("advisor.", "AI Advisor"),
     ("backup.", "Backups"),
     ("update.", "Updates"),
